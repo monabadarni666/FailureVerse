@@ -30,9 +30,9 @@ through reproducible simulations and controlled experiments.
 
 ## Current Development Status
 
-Phase 1: Project Foundation
+Phase 2: Simulation Core
 
-Implemented in this phase:
+Implemented foundation:
 
 - Go HTTP server
 - REST API foundation
@@ -43,7 +43,7 @@ Implemented in this phase:
 - Graceful shutdown
 - Table-driven API tests
 
-The simulation engine and frontend are not implemented yet.
+The simulation core is implemented. Service models, failure behavior, and the frontend are not implemented yet.
 
 ## Technology Stack
 
@@ -124,7 +124,7 @@ Custom port:
 ## Development Roadmap
 
 - [x] Phase 1 - Project Foundation
-- [ ] Phase 2 - Simulation Core
+- [x] Phase 2 - Simulation Core
 - [ ] Phase 3 - Service and Dependency Models
 - [ ] Phase 4 - Failure Injection Engine
 - [ ] Phase 5 - Metrics and Reports
@@ -151,3 +151,103 @@ production system behavior.
 Mona Badarni
 
 GitHub: https://github.com/monabadarni666
+
+## Simulation Core
+
+The FailureVerse simulation engine uses discrete-event
+simulation to process events in virtual time.
+
+### Implemented Capabilities
+
+- Integer-based virtual clock in milliseconds
+- Event model with unique event identifiers
+- Heap-based priority queue
+- Stable ordering for events with identical timestamps
+- Deterministic pseudo-random number generation
+- Dynamic event scheduling during simulation
+- Simulation horizon and resumable execution
+- Event processing budget
+- Event log isolation
+- Input validation and error handling
+- JSON-based simulation output
+
+### Simulation Architecture
+
+    Scenario / CLI
+           |
+           v
+    Simulation Engine
+           |
+           +--> Virtual Clock
+           |
+           +--> Event Scheduler
+           |       |
+           |       +--> Min-Heap Priority Queue
+           |
+           +--> Event Handler
+           |
+           +--> Seeded Random Generator
+           |
+           +--> Event Log
+                   |
+                   v
+               JSON Output
+
+### Running a Simulation
+
+From the backend directory:
+
+    go run ./cmd/simulator -seed 42
+
+To build the simulator:
+
+    mkdir -p bin
+    go build -o bin/failureverse-simulator ./cmd/simulator
+
+To run the compiled simulator:
+
+    ./bin/failureverse-simulator -seed 42
+
+### Deterministic Replay
+
+    mkdir -p tmp
+    go run ./cmd/simulator -seed 42 > tmp/run1.json
+    go run ./cmd/simulator -seed 42 > tmp/run2.json
+    diff -u tmp/run1.json tmp/run2.json
+
+The same engine version, seed, configuration, and sequence
+of operations should produce identical results.
+
+### Event Ordering
+
+Events are ordered by virtual timestamp.
+
+When timestamps are identical, events are processed
+according to their scheduling identifiers.
+
+### Algorithmic Complexity
+
+- Peek next event: O(1)
+- Schedule event: O(log n)
+- Remove next event: O(log n)
+- Event queue storage: O(n)
+
+### Engine Limitations
+
+The current engine is single-threaded.
+
+Service capacity, dependency propagation, request queues,
+and actual failure behavior will be implemented in later phases.
+
+The current demonstration includes explicitly scheduled
+fault events. It does not yet model cascading failures.
+
+The event budget limits processed events per execution,
+but does not impose a complete memory or CPU quota.
+
+### Simulation Tests
+
+    go test -v ./internal/simulation
+    go test -race ./internal/simulation
+    go test -cover ./internal/simulation
+
