@@ -1,0 +1,44 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# Go binaries
+/bin/
+/backend/bin/
+/backend/server
+*.exe
+*.test
+*.out
+
+# Test coverage
+coverage.out
+coverage.html
+coverage/
+
+# Logs
+*.log
+logs/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Frontend
+node_modules/
+dist/
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Temporary files
+tmp/
+.cache/
