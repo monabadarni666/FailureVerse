@@ -30,7 +30,7 @@ through reproducible simulations and controlled experiments.
 
 ## Current Development Status
 
-Phase 2: Simulation Core
+Phase 3: Service and Dependency Models
 
 Implemented foundation:
 
@@ -43,7 +43,7 @@ Implemented foundation:
 - Graceful shutdown
 - Table-driven API tests
 
-The simulation core is implemented. Service models, failure behavior, and the frontend are not implemented yet.
+The simulation core and service models are implemented. External fault injection and the frontend are not implemented yet.
 
 ## Technology Stack
 
@@ -125,7 +125,7 @@ Custom port:
 
 - [x] Phase 1 - Project Foundation
 - [x] Phase 2 - Simulation Core
-- [ ] Phase 3 - Service and Dependency Models
+- [x] Phase 3 - Service and Dependency Models
 - [ ] Phase 4 - Failure Injection Engine
 - [ ] Phase 5 - Metrics and Reports
 - [ ] Phase 6 - Resilience Mechanisms
@@ -250,4 +250,44 @@ but does not impose a complete memory or CPU quota.
     go test -v ./internal/simulation
     go test -race ./internal/simulation
     go test -cover ./internal/simulation
+
+
+## Service and Dependency Models
+
+Phase 3 introduces request-level simulation of distributed
+service architectures.
+
+### Implemented Features
+
+- Configurable service capacity
+- Bounded FIFO request queues
+- Queue overflow rejection
+- Directed dependency graph
+- Cycle detection using DFS
+- Synchronous sequential dependency calls
+- Logical request and service call identifiers
+- Request lifecycle management
+- Fixed and seeded randomized processing times
+- Configurable traffic generation
+- Dependency failure propagation
+- Service state and peak queue statistics
+- Business request outcome tracking
+
+### Running the System Demo
+
+From the backend directory:
+
+    go run ./cmd/systemdemo -seed 42
+
+### Testing the System Model
+
+    go test -v ./internal/system
+    go test -race ./internal/system
+    go test -cover ./internal/system
+
+### Technical Documentation
+
+See [Service and Dependency Models](docs/phase3-system-model.md)
+for model semantics, validation rules, limitations,
+and the example simulation.
 
