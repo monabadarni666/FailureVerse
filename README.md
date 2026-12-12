@@ -414,3 +414,59 @@ Retry behavior will be introduced in Phase 6.
 
 Simulation measurements are not production guarantees.
 
+
+## Failure Injection Engine
+
+Phase 4 introduces scheduled fault injection into
+the distributed system simulation model.
+
+### Implemented Capabilities
+
+- Scheduled service outages and recovery
+- Service availability tracking
+- Latency injection
+- Probabilistic partial failures
+- Configurable request deadlines and timeouts
+- Traffic spike generation
+- Cascading request failure propagation
+- Pending event cancellation
+- Dependency call cancellation
+- Queue cleanup and resource release
+- Fault scenario validation
+- Deterministic fault scenario replay
+
+### Running Fault Scenarios
+
+From the backend directory:
+
+    go run ./cmd/faultdemo -scenario baseline -seed 42 -summary
+    go run ./cmd/faultdemo -scenario outage -seed 42 -summary
+    go run ./cmd/faultdemo -scenario latency -seed 42 -summary
+    go run ./cmd/faultdemo -scenario partial -seed 42 -summary
+    go run ./cmd/faultdemo -scenario timeout -seed 42 -summary
+    go run ./cmd/faultdemo -scenario spike -seed 42 -summary
+
+Remove the -summary flag to inspect all calls,
+service snapshots, and simulation events.
+
+### Testing
+
+    go test -v ./internal/system
+    go test -v ./internal/simulation
+    go test -race ./...
+    go vet ./...
+
+### Technical Documentation
+
+See [Failure Injection Engine](docs/phase4-fault-injection.md)
+for fault semantics, event ordering, cancellation,
+validation rules, reference results, and limitations.
+
+### Limitations
+
+Fault injection currently operates only within
+the virtual request-level simulation.
+
+Real network fault injection, retries, circuit breakers,
+replication, and production deployment are future phases.
+
