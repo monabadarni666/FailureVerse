@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"github.com/monabadarni666/FailureVerse/backend/internal/metrics"
 	"github.com/monabadarni666/FailureVerse/backend/internal/system"
 	"log"
 	"os"
@@ -13,6 +14,7 @@ func main() {
 	seed := flag.Int64("seed", 42, "random seed")
 	mode := flag.String("scenario", "outage", "baseline|outage|latency|partial|timeout|spike")
 	summary := flag.Bool("summary", false, "omit call and event arrays")
+	report := flag.Bool("report", false, "include calculated metrics and scenario configuration")
 	flag.Parse()
 	cfg := []system.ServiceConfig{{ID: "gateway", Capacity: 4, QueueCapacity: 4, ProcessingMS: 10, Dependencies: []string{"order"}}, {ID: "order", Capacity: 4, QueueCapacity: 4, ProcessingMS: 20, Dependencies: []string{"payment", "inventory"}}, {ID: "payment", Capacity: 2, QueueCapacity: 2, ProcessingMS: 100}, {ID: "inventory", Capacity: 2, QueueCapacity: 2, ProcessingMS: 30}}
 	s := system.Scenario{Workload: system.Workload{EntryService: "gateway", Count: 6, IntervalMS: 100}}
@@ -37,7 +39,23 @@ func main() {
 	}
 	enc := json.NewEncoder(os.Stdout)
 	enc.SetIndent("", "  ")
-	if *summary {
+	if *report {
+		m, buildErr := metrics.Build(cfg, r)
+		if buildErr != nil {
+			log.Fatal(buildErr)
+		}
+		out := struct {
+			Scenario      string                 `json:"scenario"`
+			Config        []system.ServiceConfig `json:"configuration"`
+			FaultScenario system.Scenario        `json:"scenario_configuration"`
+			Metrics       metrics.Report         `json:"metrics"`
+			Raw           *system.Result         `json:"raw_result,omitempty"`
+		}{Scenario: *mode, Config: cfg, FaultScenario: s, Metrics: m}
+		if !*summary {
+			out.Raw = &r
+		}
+		err = enc.Encode(out)
+	} else if *summary {
 		out := struct {
 			Scenario   string `json:"scenario"`
 			Seed       int64  `json:"seed"`

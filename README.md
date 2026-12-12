@@ -30,7 +30,7 @@ through reproducible simulations and controlled experiments.
 
 ## Current Development Status
 
-Phase 4: Failure Injection Engine
+Phase 5: Metrics and Reports
 
 Implemented foundation:
 
@@ -43,7 +43,7 @@ Implemented foundation:
 - Graceful shutdown
 - Table-driven API tests
 
-The simulation core, service models, and simulated fault injection engine are implemented. The frontend and real-system experiment lab are not implemented yet.
+The simulation core, service models, fault injection engine, and metrics engine are implemented. The frontend and real-system experiment lab are not implemented yet.
 
 ## Technology Stack
 
@@ -127,7 +127,7 @@ Custom port:
 - [x] Phase 2 - Simulation Core
 - [x] Phase 3 - Service and Dependency Models
 - [x] Phase 4 - Failure Injection Engine
-- [ ] Phase 5 - Metrics and Reports
+- [x] Phase 5 - Metrics and Reports
 - [ ] Phase 6 - Resilience Mechanisms
 - [ ] Phase 7 - API and Database
 - [ ] Phase 8 - Interactive Frontend
@@ -346,4 +346,71 @@ the virtual request-level simulation.
 
 Real network fault injection, retries, circuit breakers,
 replication, and production deployment are future phases.
+
+
+## Metrics and Reports
+
+Phase 5 introduces deterministic performance and
+reliability analysis of simulation results.
+
+### Implemented Metrics
+
+- Successful request throughput
+- Business request success and error rates
+- Direct request timeout rate
+- Request completion rate
+- Average latency
+- P50, P95 and P99 latency
+- Queue waiting time
+- Average and peak queue depth
+- Service slot utilization
+- Service availability and downtime
+- Recovery time and first observed success
+- Failure reason breakdown
+- Event counts
+- Per-service and business-level measurements
+- Versioned JSON reports
+
+### Running Metrics Reports
+
+From the backend directory:
+
+    go run ./cmd/faultdemo -scenario baseline -seed 42 -report -summary
+    go run ./cmd/faultdemo -scenario outage -seed 42 -report -summary
+    go run ./cmd/faultdemo -scenario latency -seed 42 -report -summary
+
+### Exporting a Full Report
+
+    mkdir -p tmp/reports
+    go run ./cmd/faultdemo -scenario outage -seed 42 -report > tmp/reports/outage.json
+
+Full reports include the original configuration,
+scenario configuration, calculated metrics,
+service calls, snapshots and event logs.
+
+### Testing
+
+    go test -v ./internal/metrics
+    go test -race ./...
+    go test -cover ./internal/metrics
+    go vet ./...
+
+### Technical Documentation
+
+See [Metrics and Reports](docs/phase5-metrics.md)
+for metric definitions, algorithms, reference
+results, recovery semantics and limitations.
+
+### Measurement Limitations
+
+Metrics use virtual simulation time.
+
+Slot utilization is not CPU utilization.
+
+Undefined measurements are represented as null.
+Incomplete and future requests are tracked separately.
+
+Retry behavior will be introduced in Phase 6.
+
+Simulation measurements are not production guarantees.
 
