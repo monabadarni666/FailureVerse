@@ -14,6 +14,7 @@ type ServiceConfig struct {
 	QueueCapacity int             `json:"queue_capacity"`
 	ProcessingMS  simulation.Time `json:"processing_ms"`
 	JitterMS      simulation.Time `json:"jitter_ms"`
+	TimeoutMS     simulation.Time `json:"timeout_ms,omitempty"`
 	Dependencies  []string        `json:"dependencies"`
 }
 
@@ -33,7 +34,7 @@ func validate(config []ServiceConfig, w Workload, horizon simulation.Time, maxEv
 	}
 	byID := make(map[string]ServiceConfig, len(config))
 	for _, s := range config {
-		if s.ID == "" || s.Capacity <= 0 || s.QueueCapacity < 0 || s.ProcessingMS <= 0 || s.JitterMS < 0 || s.JitterMS > 1_000_000_000 || s.ProcessingMS > simulation.Time(math.MaxInt64)-s.JitterMS {
+		if s.ID == "" || s.Capacity <= 0 || s.QueueCapacity < 0 || s.ProcessingMS <= 0 || s.TimeoutMS < 0 || s.JitterMS < 0 || s.JitterMS > 1_000_000_000 || s.ProcessingMS > simulation.Time(math.MaxInt64)-s.JitterMS {
 			return fmt.Errorf("invalid service configuration: %q", s.ID)
 		}
 		if _, ok := byID[s.ID]; ok {

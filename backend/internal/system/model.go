@@ -16,6 +16,8 @@ const (
 	Waiting    Status = "WAITING_FOR_DEPENDENCY"
 	Completed  Status = "COMPLETED"
 	Failed     Status = "FAILED"
+	TimedOut   Status = "TIMED_OUT"
+	Cancelled  Status = "CANCELLED"
 	finishing  Status = "FINISHING"
 )
 
@@ -31,15 +33,22 @@ type Call struct {
 	FailureReason  string           `json:"failure_reason,omitempty"`
 	held           bool
 	nextDependency int
+	childID        string
+	pending        map[simulation.EventType]uint64
+	outcome        Status
 }
 
 type ServiceSnapshot struct {
-	ID         string `json:"id"`
-	Active     int    `json:"active"`
-	QueueDepth int    `json:"queue_depth"`
-	PeakActive int    `json:"peak_active"`
-	PeakQueue  int    `json:"peak_queue"`
-	Rejected   int    `json:"rejected"`
+	ID             string          `json:"id"`
+	Active         int             `json:"active"`
+	QueueDepth     int             `json:"queue_depth"`
+	PeakActive     int             `json:"peak_active"`
+	PeakQueue      int             `json:"peak_queue"`
+	Rejected       int             `json:"rejected"`
+	Available      bool            `json:"available"`
+	OutageRejected int             `json:"outage_rejected"`
+	ExtraLatencyMS simulation.Time `json:"extra_latency_ms"`
+	FailureBPS     int             `json:"failure_bps"`
 }
 
 type service struct {
@@ -66,23 +75,37 @@ type model struct {
 	calls        map[string]*Call
 	orderedCalls []*Call
 	maxCalls     int
+	controls     map[uint64]control
 }
 
 // Simulate runs a fresh, isolated model. Results are returned only on success.
 // A horizon can leave requests incomplete; this is not a request failure.
 func Simulate(config []ServiceConfig, w Workload, seed int64, horizon simulation.Time, maxEvents int) (Result, error) {
-	if err := validate(config, w, horizon, maxEvents); err != nil {
+	return SimulateScenario(config, Scenario{Workload: w}, seed, horizon, maxEvents)
+}
+
+// SimulateScenario applies faults to a fresh request-level model.
+func SimulateScenario(config []ServiceConfig, scenario Scenario, seed int64, horizon simulation.Time, maxEvents int) (Result, error) {
+	if err := validateScenario(config, scenario, horizon, maxEvents); err != nil {
 		return Result{}, err
 	}
-	m := &model{engine: simulation.NewEngine(seed), services: map[string]*service{}, calls: map[string]*Call{}, maxCalls: maxEvents}
+	m := &model{engine: simulation.NewEngine(seed), services: map[string]*service{}, calls: map[string]*Call{}, maxCalls: maxEvents, controls: map[uint64]control{}}
 	for _, c := range config {
-		m.services[c.ID] = &service{config: c, stats: ServiceSnapshot{ID: c.ID}}
+		m.services[c.ID] = &service{config: c, stats: ServiceSnapshot{ID: c.ID, Available: true}}
 	}
-	for i := 0; i < w.Count; i++ {
-		id := fmt.Sprintf("req-%d", i+1)
-		at := w.StartMS + simulation.Time(i)*w.IntervalMS
-		if err := m.newCall(id, "", w.EntryService, at); err != nil {
-			return Result{}, err
+	if err := m.scheduleControls(scenario); err != nil {
+		return Result{}, err
+	}
+	requestNumber := 0
+	workloads := append([]Workload{scenario.Workload}, scenario.TrafficSpikes...)
+	for _, w := range workloads {
+		for i := 0; i < w.Count; i++ {
+			requestNumber++
+			id := fmt.Sprintf("req-%d", requestNumber)
+			at := w.StartMS + simulation.Time(i)*w.IntervalMS
+			if err := m.newCall(id, "", w.EntryService, at); err != nil {
+				return Result{}, err
+			}
 		}
 	}
 	if err := m.engine.RunUntil(horizon, maxEvents, m.handle); err != nil {
@@ -99,7 +122,7 @@ func Simulate(config []ServiceConfig, w Workload, seed int64, horizon simulation
 		switch c.Status {
 		case Completed:
 			r.SuccessfulRequests++
-		case Failed:
+		case Failed, TimedOut, Cancelled:
 			r.FailedRequests++
 		default:
 			r.IncompleteRequests++
@@ -112,14 +135,23 @@ func (m *model) newCall(requestID, parentID, serviceID string, at simulation.Tim
 	if len(m.orderedCalls) >= m.maxCalls {
 		return fmt.Errorf("call limit reached")
 	}
-	c := &Call{ID: fmt.Sprintf("call-%d", len(m.orderedCalls)+1), RequestID: requestID, ParentID: parentID, ServiceID: serviceID, Status: Scheduled, ArrivalMS: at}
+	c := &Call{ID: fmt.Sprintf("call-%d", len(m.orderedCalls)+1), RequestID: requestID, ParentID: parentID, ServiceID: serviceID, Status: Scheduled, ArrivalMS: at, pending: map[simulation.EventType]uint64{}}
 	m.calls[c.ID] = c
 	m.orderedCalls = append(m.orderedCalls, c)
+	if parentID != "" {
+		m.calls[parentID].childID = c.ID
+	}
 	return m.emit(c, at, simulation.RequestArrived)
 }
 
 func (m *model) emit(c *Call, at simulation.Time, kind simulation.EventType) error {
-	_, err := m.engine.ScheduleCall(at, kind, c.ServiceID, c.RequestID, c.ID)
+	ev, err := m.engine.ScheduleCall(at, kind, c.ServiceID, c.RequestID, c.ID)
+	if err == nil {
+		switch kind {
+		case simulation.RequestArrived, simulation.RequestStarted, simulation.ServiceProcessingCompleted, simulation.RequestDeadlineReached:
+			c.pending[kind] = ev.ID
+		}
+	}
 	return err
 }
 
@@ -136,6 +168,18 @@ func (m *model) start(s *service, c *Call) error {
 }
 
 func (m *model) arrive(s *service, c *Call) error {
+	if !s.stats.Available {
+		s.stats.OutageRejected++
+		return m.finish(c, "SERVICE_UNAVAILABLE")
+	}
+	if s.config.TimeoutMS > 0 {
+		if s.config.TimeoutMS > simulation.Time(math.MaxInt64)-m.engine.Now() {
+			return fmt.Errorf("timeout overflow")
+		}
+		if err := m.emit(c, m.engine.Now()+s.config.TimeoutMS, simulation.RequestDeadlineReached); err != nil {
+			return err
+		}
+	}
 	if s.stats.Active < s.config.Capacity {
 		return m.start(s, c)
 	}
@@ -161,6 +205,10 @@ func (m *model) process(s *service, c *Call) error {
 		}
 		delay += simulation.Time(n)
 	}
+	if s.stats.ExtraLatencyMS > simulation.Time(math.MaxInt64)-delay {
+		return fmt.Errorf("latency overflow")
+	}
+	delay += s.stats.ExtraLatencyMS
 	if delay > simulation.Time(math.MaxInt64)-m.engine.Now() {
 		return fmt.Errorf("processing time overflow")
 	}
@@ -178,65 +226,124 @@ func (m *model) advanceDependency(s *service, c *Call) error {
 }
 
 func (m *model) finish(c *Call, reason string) error {
+	outcome := Completed
+	if reason != "" {
+		outcome = Failed
+	}
+	return m.finishAs(c, outcome, reason)
+}
+
+func (m *model) finishAs(c *Call, outcome Status, reason string) error {
+	switch c.Status {
+	case finishing, Completed, Failed, TimedOut, Cancelled:
+		return nil
+	}
+	s := m.services[c.ServiceID]
+	if c.Status == Queued {
+		for i, q := range s.queue {
+			if q == c {
+				copy(s.queue[i:], s.queue[i+1:])
+				s.queue[len(s.queue)-1] = nil
+				s.queue = s.queue[:len(s.queue)-1]
+				break
+			}
+		}
+		s.stats.QueueDepth = len(s.queue)
+	}
 	c.Status = finishing
 	c.FailureReason = reason
+	c.outcome = outcome
+	for _, kind := range []simulation.EventType{simulation.RequestArrived, simulation.RequestStarted, simulation.ServiceProcessingCompleted, simulation.RequestDeadlineReached} {
+		if id, ok := c.pending[kind]; ok {
+			m.engine.Cancel(id)
+			delete(c.pending, kind)
+		}
+	}
+	if c.childID != "" {
+		child := m.calls[c.childID]
+		c.childID = ""
+		if err := m.finishAs(child, Cancelled, "PARENT_CANCELLED"); err != nil {
+			return err
+		}
+	}
 	kind := simulation.RequestCompleted
-	if reason != "" {
+	switch outcome {
+	case Failed:
 		kind = simulation.RequestFailed
+	case TimedOut:
+		kind = simulation.RequestTimedOut
+	case Cancelled:
+		kind = simulation.RequestCancelled
 	}
 	return m.emit(c, m.engine.Now(), kind)
 }
 
-func (m *model) terminal(s *service, c *Call, success bool) error {
+func (m *model) terminal(s *service, c *Call) error {
+	if c.Status != finishing {
+		return fmt.Errorf("unexpected terminal event for %s", c.ID)
+	}
 	now := m.engine.Now()
 	c.EndMS = &now
-	if success {
-		c.Status = Completed
-	} else {
-		c.Status = Failed
-	}
+	c.Status = c.outcome
 	if c.held {
 		c.held = false
 		s.stats.Active--
-		if len(s.queue) > 0 {
-			next := s.queue[0]
-			s.queue[0] = nil
-			s.queue = s.queue[1:]
-			s.stats.QueueDepth = len(s.queue)
-			if err := m.start(s, next); err != nil {
-				return err
-			}
+	}
+	if s.stats.Available && s.stats.Active < s.config.Capacity && len(s.queue) > 0 {
+		next := s.queue[0]
+		s.queue[0] = nil
+		s.queue = s.queue[1:]
+		s.stats.QueueDepth = len(s.queue)
+		if err := m.start(s, next); err != nil {
+			return err
 		}
 	}
 	if c.ParentID == "" {
 		return nil
 	}
 	parent := m.calls[c.ParentID]
-	if !success {
+	if parent.Status != Waiting || parent.childID != c.ID {
+		return nil
+	}
+	parent.childID = ""
+	if c.Status != Completed {
 		return m.finish(parent, "DEPENDENCY_FAILED: "+c.ServiceID)
 	}
 	return m.advanceDependency(m.services[parent.ServiceID], parent)
 }
 
 func (m *model) handle(_ *simulation.Engine, event simulation.Event) error {
+	if action, ok := m.controls[event.ID]; ok {
+		return m.applyControl(action)
+	}
 	c, ok := m.calls[event.CallID]
 	if !ok {
 		return fmt.Errorf("unknown call: %s", event.CallID)
 	}
+	delete(c.pending, event.Type)
 	s := m.services[c.ServiceID]
 	switch event.Type {
 	case simulation.RequestArrived:
 		return m.arrive(s, c)
 	case simulation.RequestQueued:
-		return nil // records the transition already applied at arrival
+		return nil
 	case simulation.RequestStarted:
 		return m.process(s, c)
 	case simulation.ServiceProcessingCompleted:
+		if s.stats.FailureBPS > 0 {
+			n, err := m.engine.RandomInt(10000)
+			if err != nil {
+				return err
+			}
+			if n < s.stats.FailureBPS {
+				return m.finish(c, "PARTIAL_FAILURE")
+			}
+		}
 		return m.advanceDependency(s, c)
-	case simulation.RequestCompleted:
-		return m.terminal(s, c, true)
-	case simulation.RequestFailed:
-		return m.terminal(s, c, false)
+	case simulation.RequestDeadlineReached:
+		return m.finishAs(c, TimedOut, "TIMEOUT")
+	case simulation.RequestCompleted, simulation.RequestFailed, simulation.RequestTimedOut, simulation.RequestCancelled:
+		return m.terminal(s, c)
 	default:
 		return fmt.Errorf("unsupported model event: %s", event.Type)
 	}

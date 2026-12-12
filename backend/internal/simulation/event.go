@@ -12,6 +12,13 @@ const (
 	RequestTimedOut            EventType = "REQUEST_TIMED_OUT"
 	ServiceFailed              EventType = "SERVICE_FAILED"
 	ServiceRecovered           EventType = "SERVICE_RECOVERED"
+	RequestDeadlineReached     EventType = "REQUEST_DEADLINE_REACHED"
+	RequestCancelled           EventType = "REQUEST_CANCELLED"
+	LatencyStarted             EventType = "LATENCY_STARTED"
+	LatencyEnded               EventType = "LATENCY_ENDED"
+	PartialFailureStarted      EventType = "PARTIAL_FAILURE_STARTED"
+	PartialFailureEnded        EventType = "PARTIAL_FAILURE_ENDED"
+	TrafficSpikeStarted        EventType = "TRAFFIC_SPIKE_STARTED"
 )
 
 type Event struct {

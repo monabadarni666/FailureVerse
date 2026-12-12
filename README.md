@@ -30,7 +30,7 @@ through reproducible simulations and controlled experiments.
 
 ## Current Development Status
 
-Phase 3: Service and Dependency Models
+Phase 4: Failure Injection Engine
 
 Implemented foundation:
 
@@ -43,7 +43,7 @@ Implemented foundation:
 - Graceful shutdown
 - Table-driven API tests
 
-The simulation core and service models are implemented. External fault injection and the frontend are not implemented yet.
+The simulation core, service models, and simulated fault injection engine are implemented. The frontend and real-system experiment lab are not implemented yet.
 
 ## Technology Stack
 
@@ -126,7 +126,7 @@ Custom port:
 - [x] Phase 1 - Project Foundation
 - [x] Phase 2 - Simulation Core
 - [x] Phase 3 - Service and Dependency Models
-- [ ] Phase 4 - Failure Injection Engine
+- [x] Phase 4 - Failure Injection Engine
 - [ ] Phase 5 - Metrics and Reports
 - [ ] Phase 6 - Resilience Mechanisms
 - [ ] Phase 7 - API and Database
@@ -290,4 +290,60 @@ From the backend directory:
 See [Service and Dependency Models](docs/phase3-system-model.md)
 for model semantics, validation rules, limitations,
 and the example simulation.
+
+
+## Failure Injection Engine
+
+Phase 4 introduces scheduled fault injection into
+the distributed system simulation model.
+
+### Implemented Capabilities
+
+- Scheduled service outages and recovery
+- Service availability tracking
+- Latency injection
+- Probabilistic partial failures
+- Configurable request deadlines and timeouts
+- Traffic spike generation
+- Cascading request failure propagation
+- Pending event cancellation
+- Dependency call cancellation
+- Queue cleanup and resource release
+- Fault scenario validation
+- Deterministic fault scenario replay
+
+### Running Fault Scenarios
+
+From the backend directory:
+
+    go run ./cmd/faultdemo -scenario baseline -seed 42 -summary
+    go run ./cmd/faultdemo -scenario outage -seed 42 -summary
+    go run ./cmd/faultdemo -scenario latency -seed 42 -summary
+    go run ./cmd/faultdemo -scenario partial -seed 42 -summary
+    go run ./cmd/faultdemo -scenario timeout -seed 42 -summary
+    go run ./cmd/faultdemo -scenario spike -seed 42 -summary
+
+Remove the -summary flag to inspect all calls,
+service snapshots, and simulation events.
+
+### Testing
+
+    go test -v ./internal/system
+    go test -v ./internal/simulation
+    go test -race ./...
+    go vet ./...
+
+### Technical Documentation
+
+See [Failure Injection Engine](docs/phase4-fault-injection.md)
+for fault semantics, event ordering, cancellation,
+validation rules, reference results, and limitations.
+
+### Limitations
+
+Fault injection currently operates only within
+the virtual request-level simulation.
+
+Real network fault injection, retries, circuit breakers,
+replication, and production deployment are future phases.
 
