@@ -25,9 +25,10 @@ type Fault struct {
 }
 
 type Scenario struct {
-	Workload      Workload   `json:"workload"`
-	Faults        []Fault    `json:"faults,omitempty"`
-	TrafficSpikes []Workload `json:"traffic_spikes,omitempty"`
+	Workload      Workload       `json:"workload"`
+	Faults        []Fault        `json:"faults,omitempty"`
+	TrafficSpikes []Workload     `json:"traffic_spikes,omitempty"`
+	ReplicaGroups []ReplicaGroup `json:"replica_groups,omitempty"`
 }
 
 type control struct {
@@ -40,6 +41,9 @@ type control struct {
 
 func validateScenario(config []ServiceConfig, s Scenario, horizon simulation.Time, budget int) error {
 	if err := validate(config, s.Workload, horizon, budget); err != nil {
+		return err
+	}
+	if err := validateResilience(config, s.ReplicaGroups); err != nil {
 		return err
 	}
 	remaining := budget - s.Workload.Count

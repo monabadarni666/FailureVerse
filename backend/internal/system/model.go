@@ -22,39 +22,49 @@ const (
 )
 
 type Call struct {
-	ID             string           `json:"id"`
-	RequestID      string           `json:"request_id"`
-	ParentID       string           `json:"parent_id,omitempty"`
-	ServiceID      string           `json:"service_id"`
-	Status         Status           `json:"status"`
-	ArrivalMS      simulation.Time  `json:"arrival_ms"`
-	StartMS        *simulation.Time `json:"start_ms,omitempty"`
-	EndMS          *simulation.Time `json:"end_ms,omitempty"`
-	FailureReason  string           `json:"failure_reason,omitempty"`
-	held           bool
-	nextDependency int
-	childID        string
-	pending        map[simulation.EventType]uint64
-	outcome        Status
+	ID                string           `json:"id"`
+	RequestID         string           `json:"request_id"`
+	ParentID          string           `json:"parent_id,omitempty"`
+	ServiceID         string           `json:"service_id"`
+	Status            Status           `json:"status"`
+	ArrivalMS         simulation.Time  `json:"arrival_ms"`
+	StartMS           *simulation.Time `json:"start_ms,omitempty"`
+	EndMS             *simulation.Time `json:"end_ms,omitempty"`
+	FailureReason     string           `json:"failure_reason,omitempty"`
+	LogicalServiceID  string           `json:"logical_service_id,omitempty"`
+	Attempt           int              `json:"attempt,omitempty"`
+	attempt           int
+	circuitAdmitted   bool
+	circuitGeneration uint64
+	held              bool
+	nextDependency    int
+	childID           string
+	pending           map[simulation.EventType]uint64
+	outcome           Status
 }
 
 type ServiceSnapshot struct {
-	ID             string          `json:"id"`
-	Active         int             `json:"active"`
-	QueueDepth     int             `json:"queue_depth"`
-	PeakActive     int             `json:"peak_active"`
-	PeakQueue      int             `json:"peak_queue"`
-	Rejected       int             `json:"rejected"`
-	Available      bool            `json:"available"`
-	OutageRejected int             `json:"outage_rejected"`
-	ExtraLatencyMS simulation.Time `json:"extra_latency_ms"`
-	FailureBPS     int             `json:"failure_bps"`
+	ID                 string              `json:"id"`
+	Active             int                 `json:"active"`
+	QueueDepth         int                 `json:"queue_depth"`
+	PeakActive         int                 `json:"peak_active"`
+	PeakQueue          int                 `json:"peak_queue"`
+	Rejected           int                 `json:"rejected"`
+	Available          bool                `json:"available"`
+	OutageRejected     int                 `json:"outage_rejected"`
+	ExtraLatencyMS     simulation.Time     `json:"extra_latency_ms"`
+	FailureBPS         int                 `json:"failure_bps"`
+	RateRejected       int                 `json:"rate_rejected,omitempty"`
+	CircuitRejected    int                 `json:"circuit_rejected,omitempty"`
+	CircuitState       string              `json:"circuit_state,omitempty"`
+	CircuitTransitions []CircuitTransition `json:"circuit_transitions,omitempty"`
 }
 
 type service struct {
-	config ServiceConfig
-	stats  ServiceSnapshot
-	queue  []*Call
+	config     ServiceConfig
+	stats      ServiceSnapshot
+	queue      []*Call
+	resilience resilienceState
 }
 
 type Result struct {
@@ -76,6 +86,7 @@ type model struct {
 	orderedCalls []*Call
 	maxCalls     int
 	controls     map[uint64]control
+	routes       map[string]*replicaRoute
 }
 
 // Simulate runs a fresh, isolated model. Results are returned only on success.
@@ -89,9 +100,17 @@ func SimulateScenario(config []ServiceConfig, scenario Scenario, seed int64, hor
 	if err := validateScenario(config, scenario, horizon, maxEvents); err != nil {
 		return Result{}, err
 	}
-	m := &model{engine: simulation.NewEngine(seed), services: map[string]*service{}, calls: map[string]*Call{}, maxCalls: maxEvents, controls: map[uint64]control{}}
+	m := &model{engine: simulation.NewEngine(seed), services: map[string]*service{}, calls: map[string]*Call{}, maxCalls: maxEvents, controls: map[uint64]control{}, routes: map[string]*replicaRoute{}}
 	for _, c := range config {
 		m.services[c.ID] = &service{config: c, stats: ServiceSnapshot{ID: c.ID, Available: true}}
+	}
+	for _, c := range config {
+		if c.Circuit != nil {
+			m.services[c.ID].stats.CircuitState = circuitClosed
+		}
+	}
+	for _, g := range scenario.ReplicaGroups {
+		m.routes[g.Primary] = &replicaRoute{members: append([]string{g.Primary}, g.Replicas...)}
 	}
 	if err := m.scheduleControls(scenario); err != nil {
 		return Result{}, err
@@ -148,7 +167,7 @@ func (m *model) emit(c *Call, at simulation.Time, kind simulation.EventType) err
 	ev, err := m.engine.ScheduleCall(at, kind, c.ServiceID, c.RequestID, c.ID)
 	if err == nil {
 		switch kind {
-		case simulation.RequestArrived, simulation.RequestStarted, simulation.ServiceProcessingCompleted, simulation.RequestDeadlineReached:
+		case simulation.RequestArrived, simulation.RequestStarted, simulation.ServiceProcessingCompleted, simulation.RequestDeadlineReached, simulation.DependencyRetryReady:
 			c.pending[kind] = ev.ID
 		}
 	}
@@ -168,6 +187,9 @@ func (m *model) start(s *service, c *Call) error {
 }
 
 func (m *model) arrive(s *service, c *Call) error {
+	if reason := m.admit(s, c); reason != "" {
+		return m.finish(c, reason)
+	}
 	if !s.stats.Available {
 		s.stats.OutageRejected++
 		return m.finish(c, "SERVICE_UNAVAILABLE")
@@ -219,10 +241,10 @@ func (m *model) advanceDependency(s *service, c *Call) error {
 	if c.nextDependency == len(s.config.Dependencies) {
 		return m.finish(c, "")
 	}
-	d := s.config.Dependencies[c.nextDependency]
 	c.nextDependency++
+	c.attempt = 1
 	c.Status = Waiting
-	return m.newCall(c.RequestID, c.ID, d, m.engine.Now())
+	return m.dispatchDependency(c)
 }
 
 func (m *model) finish(c *Call, reason string) error {
@@ -253,7 +275,7 @@ func (m *model) finishAs(c *Call, outcome Status, reason string) error {
 	c.Status = finishing
 	c.FailureReason = reason
 	c.outcome = outcome
-	for _, kind := range []simulation.EventType{simulation.RequestArrived, simulation.RequestStarted, simulation.ServiceProcessingCompleted, simulation.RequestDeadlineReached} {
+	for _, kind := range []simulation.EventType{simulation.RequestArrived, simulation.RequestStarted, simulation.ServiceProcessingCompleted, simulation.RequestDeadlineReached, simulation.DependencyRetryReady} {
 		if id, ok := c.pending[kind]; ok {
 			m.engine.Cancel(id)
 			delete(c.pending, kind)
@@ -285,6 +307,7 @@ func (m *model) terminal(s *service, c *Call) error {
 	now := m.engine.Now()
 	c.EndMS = &now
 	c.Status = c.outcome
+	m.observeCircuit(s, c)
 	if c.held {
 		c.held = false
 		s.stats.Active--
@@ -307,7 +330,14 @@ func (m *model) terminal(s *service, c *Call) error {
 	}
 	parent.childID = ""
 	if c.Status != Completed {
-		return m.finish(parent, "DEPENDENCY_FAILED: "+c.ServiceID)
+		if retry, err := m.retry(parent, c); retry || err != nil {
+			return err
+		}
+		logical := c.ServiceID
+		if c.LogicalServiceID != "" {
+			logical = c.LogicalServiceID
+		}
+		return m.finish(parent, "DEPENDENCY_FAILED: "+logical)
 	}
 	return m.advanceDependency(m.services[parent.ServiceID], parent)
 }
@@ -340,6 +370,11 @@ func (m *model) handle(_ *simulation.Engine, event simulation.Event) error {
 			}
 		}
 		return m.advanceDependency(s, c)
+	case simulation.DependencyRetryReady:
+		if c.Status != Waiting || c.childID != "" {
+			return fmt.Errorf("invalid retry state for %s", c.ID)
+		}
+		return m.dispatchDependency(c)
 	case simulation.RequestDeadlineReached:
 		return m.finishAs(c, TimedOut, "TIMEOUT")
 	case simulation.RequestCompleted, simulation.RequestFailed, simulation.RequestTimedOut, simulation.RequestCancelled:

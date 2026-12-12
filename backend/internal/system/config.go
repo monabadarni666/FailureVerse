@@ -9,13 +9,16 @@ import (
 
 // Services use synchronous, sequential, required dependencies in Phase 3.
 type ServiceConfig struct {
-	ID            string          `json:"id"`
-	Capacity      int             `json:"capacity"`
-	QueueCapacity int             `json:"queue_capacity"`
-	ProcessingMS  simulation.Time `json:"processing_ms"`
-	JitterMS      simulation.Time `json:"jitter_ms"`
-	TimeoutMS     simulation.Time `json:"timeout_ms,omitempty"`
-	Dependencies  []string        `json:"dependencies"`
+	ID            string           `json:"id"`
+	Capacity      int              `json:"capacity"`
+	QueueCapacity int              `json:"queue_capacity"`
+	ProcessingMS  simulation.Time  `json:"processing_ms"`
+	JitterMS      simulation.Time  `json:"jitter_ms"`
+	TimeoutMS     simulation.Time  `json:"timeout_ms,omitempty"`
+	Retry         *RetryPolicy     `json:"retry,omitempty"`
+	Circuit       *CircuitPolicy   `json:"circuit,omitempty"`
+	RateLimit     *RateLimitPolicy `json:"rate_limit,omitempty"`
+	Dependencies  []string         `json:"dependencies"`
 }
 
 type Workload struct {

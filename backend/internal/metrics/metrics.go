@@ -49,21 +49,25 @@ type Recovery struct {
 }
 
 type Service struct {
-	ID                string          `json:"id"`
-	Capacity          int             `json:"capacity"`
-	Calls             Outcomes        `json:"calls"`
-	QueueWait         Distribution    `json:"queue_wait_started_calls"`
-	PeakActive        int             `json:"peak_active"`
-	PeakQueue         int             `json:"peak_queue"`
-	QueueRejected     int             `json:"queue_rejected"`
-	OutageRejected    int             `json:"outage_rejected"`
-	BusySlotMS        float64         `json:"busy_slot_ms"`
-	QueueAreaMS       float64         `json:"queue_area_ms"`
-	Utilization       *float64        `json:"slot_utilization"`
-	AverageQueueDepth *float64        `json:"average_queue_depth"`
-	DowntimeMS        simulation.Time `json:"downtime_ms"`
-	Availability      *float64        `json:"availability"`
-	Recovery          []Recovery      `json:"recovery"`
+	ID                 string                     `json:"id"`
+	Capacity           int                        `json:"capacity"`
+	Calls              Outcomes                   `json:"calls"`
+	QueueWait          Distribution               `json:"queue_wait_started_calls"`
+	PeakActive         int                        `json:"peak_active"`
+	PeakQueue          int                        `json:"peak_queue"`
+	QueueRejected      int                        `json:"queue_rejected"`
+	OutageRejected     int                        `json:"outage_rejected"`
+	RateRejected       int                        `json:"rate_rejected,omitempty"`
+	CircuitRejected    int                        `json:"circuit_rejected,omitempty"`
+	CircuitState       string                     `json:"circuit_state,omitempty"`
+	CircuitTransitions []system.CircuitTransition `json:"circuit_transitions,omitempty"`
+	BusySlotMS         float64                    `json:"busy_slot_ms"`
+	QueueAreaMS        float64                    `json:"queue_area_ms"`
+	Utilization        *float64                   `json:"slot_utilization"`
+	AverageQueueDepth  *float64                   `json:"average_queue_depth"`
+	DowntimeMS         simulation.Time            `json:"downtime_ms"`
+	Availability       *float64                   `json:"availability"`
+	Recovery           []Recovery                 `json:"recovery"`
 }
 
 type Report struct {
@@ -75,6 +79,7 @@ type Report struct {
 	Business        Outcomes                     `json:"business"`
 	Services        []Service                    `json:"services"`
 	EventCounts     map[simulation.EventType]int `json:"event_counts"`
+	RetryAttempts   int                          `json:"retry_attempts,omitempty"`
 }
 
 type accumulator struct {
@@ -186,6 +191,10 @@ func Build(config []system.ServiceConfig, r system.Result) (Report, error) {
 		a.report.PeakQueue = s.PeakQueue
 		a.report.QueueRejected = s.Rejected
 		a.report.OutageRejected = s.OutageRejected
+		a.report.RateRejected = s.RateRejected
+		a.report.CircuitRejected = s.CircuitRejected
+		a.report.CircuitState = s.CircuitState
+		a.report.CircuitTransitions = append([]system.CircuitTransition(nil), s.CircuitTransitions...)
 	}
 	if len(snapshots) != len(services) {
 		return Report{}, fmt.Errorf("missing service snapshot")
@@ -233,6 +242,9 @@ func Build(config []system.ServiceConfig, r system.Result) (Report, error) {
 			return Report{}, fmt.Errorf("invalid call %q", c.ID)
 		}
 		isArrived := arrived[c.ID]
+		if isArrived && c.ParentID != "" && c.Attempt > 1 {
+			out.RetryAttempts++
+		}
 		end := h
 		if c.EndMS != nil {
 			end = *c.EndMS

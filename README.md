@@ -30,7 +30,7 @@ through reproducible simulations and controlled experiments.
 
 ## Current Development Status
 
-Phase 5: Metrics and Reports
+Phase 6: Resilience Mechanisms
 
 Implemented foundation:
 
@@ -43,7 +43,7 @@ Implemented foundation:
 - Graceful shutdown
 - Table-driven API tests
 
-The simulation core, service models, fault injection engine, and metrics engine are implemented. The frontend and real-system experiment lab are not implemented yet.
+The simulation core, service models, fault injection, metrics, and resilience mechanisms are implemented. The frontend and real-system experiment lab are not implemented yet.
 
 ## Technology Stack
 
@@ -128,7 +128,7 @@ Custom port:
 - [x] Phase 3 - Service and Dependency Models
 - [x] Phase 4 - Failure Injection Engine
 - [x] Phase 5 - Metrics and Reports
-- [ ] Phase 6 - Resilience Mechanisms
+- [x] Phase 6 - Resilience Mechanisms
 - [ ] Phase 7 - API and Database
 - [ ] Phase 8 - Interactive Frontend
 - [ ] Phase 9 - Real Microservices Experiment Lab
@@ -410,7 +410,7 @@ Slot utilization is not CPU utilization.
 Undefined measurements are represented as null.
 Incomplete and future requests are tracked separately.
 
-Retry behavior will be introduced in Phase 6.
+Dependency retry behavior is supported in Phase 6.
 
 Simulation measurements are not production guarantees.
 
@@ -469,4 +469,69 @@ the virtual request-level simulation.
 
 Real network fault injection, retries, circuit breakers,
 replication, and production deployment are future phases.
+
+
+## Resilience Mechanisms
+
+Phase 6 introduces configurable resilience policies
+and deterministic comparisons of distributed systems.
+
+### Implemented Features
+
+- Bounded dependency retries
+- Exponential backoff
+- Deterministic jitter
+- Circuit breaker state machine
+- Half-open probe handling
+- Fixed-window rate limiting
+- Independent service replicas
+- Availability-aware round-robin load balancing
+- Parent deadline and retry cancellation
+- Separate business requests and call attempts
+- Resilience metrics and rejection counters
+- Baseline versus protected scenario comparisons
+
+### Running Resilience Comparisons
+
+From the backend directory:
+
+    go run ./cmd/resiliencedemo -scenario all -seed 42 -summary
+
+Available scenarios:
+
+- retry
+- circuit
+- rate
+- replica
+- combined
+
+Remove the -summary flag to inspect complete
+configuration, metrics, service calls and event logs.
+
+### Testing
+
+    go test -v ./internal/system
+    go test -v ./internal/metrics
+    go test -v ./cmd/resiliencedemo
+    go test -race ./...
+    go vet ./...
+
+### Technical Documentation
+
+See [Resilience Mechanisms](docs/phase6-resilience.md).
+
+### Limitations
+
+Retries require operations that are safe to repeat.
+
+Replication models independent service instances,
+not database replication or distributed consensus.
+
+Rate limiting uses fixed virtual-time windows.
+
+Load balancing currently targets leaf-service
+dependencies using round-robin routing.
+
+All experiments run inside the virtual simulator.
+Results are not production performance guarantees.
 

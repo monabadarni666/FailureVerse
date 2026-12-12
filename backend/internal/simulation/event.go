@@ -18,6 +18,7 @@ const (
 	LatencyEnded               EventType = "LATENCY_ENDED"
 	PartialFailureStarted      EventType = "PARTIAL_FAILURE_STARTED"
 	PartialFailureEnded        EventType = "PARTIAL_FAILURE_ENDED"
+	DependencyRetryReady       EventType = "DEPENDENCY_RETRY_READY"
 	TrafficSpikeStarted        EventType = "TRAFFIC_SPIKE_STARTED"
 )
 
