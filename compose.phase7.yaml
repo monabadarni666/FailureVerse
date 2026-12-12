@@ -1,0 +1,18 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: failureverse
+      POSTGRES_USER: failureverse
+      POSTGRES_PASSWORD: ${FAILUREVERSE_DB_PASSWORD:?Set FAILUREVERSE_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - failureverse_db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U failureverse -d failureverse"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+volumes:
+  failureverse_db:

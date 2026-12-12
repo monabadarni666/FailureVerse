@@ -30,7 +30,7 @@ through reproducible simulations and controlled experiments.
 
 ## Current Development Status
 
-Phase 6: Resilience Mechanisms
+Phase 7: API and Database
 
 Implemented foundation:
 
@@ -129,7 +129,7 @@ Custom port:
 - [x] Phase 4 - Failure Injection Engine
 - [x] Phase 5 - Metrics and Reports
 - [x] Phase 6 - Resilience Mechanisms
-- [ ] Phase 7 - API and Database
+- [x] Phase 7 - API and Database
 - [ ] Phase 8 - Interactive Frontend
 - [ ] Phase 9 - Real Microservices Experiment Lab
 - [ ] Phase 10 - Observability and Analysis
@@ -534,4 +534,71 @@ dependencies using round-robin routing.
 
 All experiments run inside the virtual simulator.
 Results are not production performance guarantees.
+
+
+
+## API and Database
+
+Phase 7 introduces a PostgreSQL-backed REST API
+for managing distributed system simulations.
+
+### Implemented Features
+
+- PostgreSQL database
+- Versioned database migrations
+- Project creation and retrieval
+- Service topology storage
+- Scenario creation and retrieval
+- HTTP-based simulation execution
+- Persistent simulation history
+- Configuration snapshots
+- Metrics and event retrieval
+- JSON input validation
+- Pagination
+- Resource limits
+- Database-aware health checks
+- Docker Compose development environment
+- HTTP and PostgreSQL integration tests
+
+### Local Setup and Validation
+
+    bash scripts/phase7-validate.sh
+
+### Running the Platform API
+
+From the repository root:
+
+    set -a
+    source .env.phase7
+    set +a
+
+    docker compose --env-file .env.phase7 -f compose.phase7.yaml up -d --wait
+
+    cd backend
+    go run ./cmd/platform
+
+Platform API:
+
+    http://127.0.0.1:8081
+
+Health endpoint:
+
+    http://127.0.0.1:8081/health
+
+### Technical Documentation
+
+See [API and Database](docs/phase7-api-database.md)
+for endpoints, database schema, example requests,
+validation rules, migration behavior, and limitations.
+
+### Security and Limitations
+
+The platform is currently intended for local use.
+
+Authentication, authorization, public deployment,
+and production-grade isolation are not implemented.
+
+Simulation execution is synchronous and bounded.
+
+The interactive frontend will be introduced in Phase 8.
 
