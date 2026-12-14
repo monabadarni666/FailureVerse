@@ -42,3 +42,6 @@ __pycache__/
 # Temporary files
 tmp/
 .cache/
+
+# Local Phase 12.1 reports and job logs
+/lab/reports/phase12-1/

@@ -670,3 +670,13 @@ Phase 11 adds a deterministic, evidence-based recommendation engine, dependency 
 - `bash scripts/phase11-validate.sh` — automated regression and integration validation.
 
 See [Phase 11 documentation](docs/phase11-intelligence.md) for assumptions, metrics, API behavior and limitations. Complete the roadmap checkbox only after local validation and browser acceptance.
+
+## Local Application Integration (Phase 12.1)
+
+Experiment Lab and Observability Center integrate the fixed local microservices experiments, archived trace/log evidence, nominal real-versus-simulated comparisons and Phase 11 recommendations into the existing web workspace. The optional loopback-only bridge does not accept arbitrary commands or targets and is disabled by default. Do not expose it publicly.
+
+- `bash scripts/phase12-1-validate.sh` — regression tests.
+- `bash scripts/phase12-1-start.sh` — start local development workspace.
+- `python3 scripts/phase12-1-smoke.py --run` — live fixed lab and API integration (restarts Phase 10 monitoring after preserving reports).
+
+See [Phase 12.1 documentation](docs/phase12-1-application-integration.md) for API, security boundaries, manual acceptance, and limitations. Phase 12 remains open until final design, production preparation, deployment and portfolio are complete.
