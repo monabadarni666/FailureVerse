@@ -1,0 +1,3 @@
+import {ResponsiveContainer,BarChart,Bar,XAxis,YAxis,Tooltip,CartesianGrid} from 'recharts';
+import type {Report} from './types';
+export default function DashboardChart({report:currentReport}:{report?:Report}){return <div className="chart"><ResponsiveContainer><BarChart data={[{name:"Successful",count:currentReport?.business.successful},{name:"Failed",count:currentReport?.business.failed},{name:"Timed out",count:currentReport?.business.timed_out},{name:"Incomplete",count:currentReport?.business.incomplete}]}><CartesianGrid strokeDasharray="3 3"/><XAxis dataKey="name" tick={{fontSize:11}}/><YAxis allowDecimals={false}/><Tooltip/><Bar dataKey="count" fill="#159ed9" radius={[5,5,0,0]}/></BarChart></ResponsiveContainer></div>;}

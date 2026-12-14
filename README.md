@@ -30,7 +30,7 @@ through reproducible simulations and controlled experiments.
 
 ## Current Development Status
 
-Phase 7: API and Database
+Phase 8: Interactive Frontend
 
 Implemented foundation:
 
@@ -43,7 +43,7 @@ Implemented foundation:
 - Graceful shutdown
 - Table-driven API tests
 
-The simulation core, service models, fault injection, metrics, and resilience mechanisms are implemented. The frontend and real-system experiment lab are not implemented yet.
+The simulation core, service models, fault injection, metrics, and resilience mechanisms are implemented. The interactive frontend is implemented in Phase 8. The real-system experiment lab is not implemented yet.
 
 ## Technology Stack
 
@@ -130,7 +130,7 @@ Custom port:
 - [x] Phase 5 - Metrics and Reports
 - [x] Phase 6 - Resilience Mechanisms
 - [x] Phase 7 - API and Database
-- [ ] Phase 8 - Interactive Frontend
+- [x] Phase 8 - Interactive Frontend
 - [ ] Phase 9 - Real Microservices Experiment Lab
 - [ ] Phase 10 - Observability and Analysis
 - [ ] Phase 11 - Intelligent Recommendations
@@ -602,3 +602,23 @@ Simulation execution is synchronous and bounded.
 
 The interactive frontend will be introduced in Phase 8.
 
+
+## Interactive Frontend (Phase 8)
+
+The local React/TypeScript workspace connects to the existing Go platform API and PostgreSQL through Vite's same-origin proxy. It includes architecture and scenario builders, event replay, metrics, comparisons and persistent run history. It uses a light Frutiger Aero-inspired interface and actual simulation data.
+
+### Setup and validation
+
+    bash scripts/phase8-validate.sh
+
+Start the Phase 7 platform API and PostgreSQL using the instructions above. In another terminal:
+
+    cd frontend
+    npm run dev
+
+Open http://127.0.0.1:5173. The validation script runs frontend and backend tests, builds the frontend and verifies the real API through the Vite proxy. See [Interactive Frontend](docs/phase8-interactive-frontend.md) for architecture, test coverage, manual acceptance and limitations. Phase 8 passed local automated validation and browser acceptance.
+
+<!-- phase8-ui-polish -->
+### Phase 8 UI polish
+
+The light-mode workspace includes real-metric KPI graphics, recorded fault markers, improved MiniMap handling and lazy-loaded workspace modules. Both dependency audits are part of validation. See [UI polish and optimization](docs/phase8-ui-polish.md).
