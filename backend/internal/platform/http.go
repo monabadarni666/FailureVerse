@@ -181,6 +181,10 @@ func (h *handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	parts := strings.Split(strings.TrimPrefix(r.URL.Path, "/api/v1/"), "/")
 	resource := parts[0]
+	if resource == "intelligence" {
+		h.intelligenceRoute(w, r, parts[1:])
+		return
+	}
 	if resource != "projects" && resource != "scenarios" && resource != "simulations" {
 		problem(w, 404, "route not found")
 		return

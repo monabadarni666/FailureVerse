@@ -1,0 +1,26 @@
+# Phase 11 — Intelligent Recommendations
+
+## Architecture
+
+The existing Go platform serves `GET /api/v1/intelligence/{runID}` (stored-run analysis), `POST /api/v1/intelligence/{runID}/evaluate` (one ephemeral what-if), and `POST /api/v1/intelligence/lab` (narrow projection of a locally imported Phase 10 report). The existing Vite `/api` proxy is reused. PostgreSQL remains the source of immutable simulation snapshots. There are no migrations, extra containers, new npm/Go dependencies, or outbound network calls. The analysis engine is in `backend/internal/intelligence`; the platform adapter uses the same existing validation and simulation admission slot as ordinary runs.
+
+## Evidence and algorithms
+
+- Reverse dependency reachability per service, with deduplicated transitive callers and configured workload entry points; O(V(V+E)) time for all services, at most 64 services. A reachable unreplicated mandatory dependency is a structural risk candidate, not a measured probability of production failure. Independent leaf replica groups protect logical dependency calls only, not direct entry workloads. The analysis does not model common-cause failures.
+- Saturation hypothesis: queue rejection, or slot utilization >=85% combined with queue activity or successful P95 >2x configured local processing time. Inclusive latency can reflect downstream dependencies; the rule proposes a test, not a causal verdict. Observed metrics are displayed separately, including nullable rates/latency, utilization, throughput, availability, queue rejections and peak queue.
+- Queue, admission rate, and timeout experiments use measured congestion or timeout counts. Dependency failures and timeouts can trigger bounded retry and per-instance circuit breaker hypotheses on callers. Replica hypotheses are limited to distinct, ungrouped, non-entry leaf dependencies. Recommendations are sorted by severity then stable ID. They are heuristics, not a trained ML model or an optimal configuration search.
+- The optional lab report provides aggregate trace-derived evidence about dependency failure, payment client/server latency and retry amplification. Import only reads selected fields from the report; the UI does not query live Jaeger and the server does not accept paths/URLs. Imported evidence is not independently authenticated.
+
+## What-if behavior
+
+Each evaluation uses the stored engine version (`phase-7`), seed, original workload, fault controls, event budget and horizon. It copies the snapshot and applies exactly one requested change. The explicit outage option intentionally adds a virtual fault for the middle third of the horizon; no real fault injection is available here. Other existing controls remain unchanged. New policies are tested only when absent: retry 3 attempts with 40–160 ms bounded backoff, circuit threshold 2 / 200 ms cooldown, rate limit per 100 ms. Retry assumes idempotency; the UI asks for that assumption. A replica clones one leaf instance under a new ID, adds independent compute capacity and availability-aware round robin; it does not duplicate state or faults. The full server project/scenario validation rejects invalid changes or limits. Same seed does not guarantee identical random draws after divergent paths. Different capacity is not a resource-normalized comparison. Reported successful P95 excludes failures. Null measurements are not coerced to zero. Compare incomplete/unarrived requests as well as success and latency.
+
+`evaluate` returns the actual baseline report, freshly computed variant report, proposed configuration and `persisted:false`. The baseline is never updated; variants are ephemeral and can be exported as JSON. The UI can evaluate at most three hypotheses sequentially (independent alternatives, not cumulative); it does not run an unbounded optimizer. No automated production configuration changes are made.
+
+## UI and operation
+
+Open the existing workspace, choose **Intelligence Center**, select a stored run, inspect evidence/graph, then test a recommendation or a manual what-if. To use real lab evidence choose `lab/reports/phase10/analysis.json` in the file picker. Use Export comparison JSON to retain a local variant. Light Aero/Aqua/Aurora additions are scoped to the new page; the rest of the UI stays intact. Browser testing: run selection, graph, top-three evaluations, manual input, retry checkbox, comparison export, optional lab report, narrow viewport, keyboard navigation, and error/empty states.
+
+## Validation
+
+`bash scripts/phase11-validate.sh` runs frontend test/build/audit, Go test/vet/race, Python lab regression, PostgreSQL integration, existing API smoke and Phase 11 smoke through the Vite proxy. It retains labelled baseline smoke rows, never drops volumes and does not stop Phase 10 or CodeDNA. Ports 8081/5173 must be available. The old Phase 8 validation script intentionally checks that backend source is unchanged relative to HEAD; Phase 11 uses a new validator rather than bypassing that historical guard. Full real-lab Docker experiments were validated in Phase 10, not rerun by this stage. Production authorization, resource/rate quotas, browser E2E automation, final visual polish and public deployment remain Phase 12 tasks.

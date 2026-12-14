@@ -133,7 +133,7 @@ Custom port:
 - [x] Phase 8 - Interactive Frontend
 - [x] Phase 9 - Real Microservices Experiment Lab
 - [x] Phase 10 - Observability and Analysis
-- [ ] Phase 11 - Intelligent Recommendations
+- [x] Phase 11 - Intelligent Recommendations
 - [ ] Phase 12 - Production Readiness and Portfolio
 
 ## Security and Limitations
@@ -659,3 +659,14 @@ accepted only when actually returned by Jaeger. All trace-tree and attempt
 checks remain enabled. Failed responses are saved locally under
 `lab/reports/phase10/trace-debug/` before automatic cleanup for investigation.
 These diagnostics are not committed. Regression: `python3 -m unittest discover -s lab -p 'test_*.py' -v`.
+
+## Intelligent Recommendations (Phase 11)
+
+Phase 11 adds a deterministic, evidence-based recommendation engine, dependency reachability and potential single-point-of-failure analysis, a light Aero/Aqua/Aurora Intelligence Center, and real simulator-backed what-if comparisons. Stored baselines remain immutable; variants are not persisted and can be exported. Optional Phase 10 report import provides aggregate trace-derived observations. No trained ML model or production fault injection is claimed.
+
+- `GET /api/v1/intelligence/{runID}` — analyze a stored run.
+- `POST /api/v1/intelligence/{runID}/evaluate` — simulate one bounded alternative.
+- `POST /api/v1/intelligence/lab` — analyze a projected Phase 10 report.
+- `bash scripts/phase11-validate.sh` — automated regression and integration validation.
+
+See [Phase 11 documentation](docs/phase11-intelligence.md) for assumptions, metrics, API behavior and limitations. Complete the roadmap checkbox only after local validation and browser acceptance.
