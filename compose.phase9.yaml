@@ -1,0 +1,38 @@
+x-lab-service: &lab-service
+  build: ./lab
+  image: failureverse-phase9-local:1
+  networks: [labnet]
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  pids_limit: 128
+  mem_limit: 128m
+  cpus: 0.5
+  init: true
+  restart: "no"
+services:
+  gateway:
+    <<: *lab-service
+    environment: {LAB_ROLE: gateway}
+  order:
+    <<: *lab-service
+    environment: {LAB_ROLE: order}
+  payment:
+    <<: *lab-service
+    environment: {LAB_ROLE: payment}
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy:2.13.0
+    networks: [labnet]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 128
+    mem_limit: 128m
+    cpus: 0.5
+    restart: "no"
+  runner:
+    <<: *lab-service
+    profiles: [tools]
+    command: [python, experiment.py]
+networks:
+  labnet:
+    internal: true

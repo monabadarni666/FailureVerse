@@ -30,7 +30,7 @@ through reproducible simulations and controlled experiments.
 
 ## Current Development Status
 
-Phase 8: Interactive Frontend
+Phase 9: Real Microservices Experiment Lab
 
 Implemented foundation:
 
@@ -43,7 +43,7 @@ Implemented foundation:
 - Graceful shutdown
 - Table-driven API tests
 
-The simulation core, service models, fault injection, metrics, and resilience mechanisms are implemented. The interactive frontend is implemented in Phase 8. The real-system experiment lab is not implemented yet.
+The simulation core, service models, fault injection, metrics, and resilience mechanisms are implemented. The interactive frontend is implemented in Phase 8. The isolated real-system experiment lab is implemented in Phase 9.
 
 ## Technology Stack
 
@@ -131,7 +131,7 @@ Custom port:
 - [x] Phase 6 - Resilience Mechanisms
 - [x] Phase 7 - API and Database
 - [x] Phase 8 - Interactive Frontend
-- [ ] Phase 9 - Real Microservices Experiment Lab
+- [x] Phase 9 - Real Microservices Experiment Lab
 - [ ] Phase 10 - Observability and Analysis
 - [ ] Phase 11 - Intelligent Recommendations
 - [ ] Phase 12 - Production Readiness and Portfolio
@@ -622,3 +622,12 @@ Open http://127.0.0.1:5173. The validation script runs frontend and backend test
 ### Phase 8 UI polish
 
 The light-mode workspace includes real-metric KPI graphics, recorded fault markers, improved MiniMap handling and lazy-loaded workspace modules. Both dependency audits are part of validation. See [UI polish and optimization](docs/phase8-ui-polish.md).
+
+
+## Real Microservices Experiment Lab (Phase 9)
+
+Local isolated HTTP experiments with Toxiproxy; nominal comparison against the Go simulation engine.
+
+Run `bash scripts/phase9-validate.sh` after stopping the Phase 8 dev servers. See [Phase 9 documentation](docs/phase9-real-microservices-lab.md).
+
+Generated reports: `lab/reports/comparison-latest.html` and `.json`. Local Phase 9 validation passed.
