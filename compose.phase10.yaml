@@ -1,0 +1,58 @@
+# Use with compose.phase9.yaml under a separate Compose project.
+services:
+  gateway:
+    image: failureverse-phase10-local:1
+    environment: {LAB_TELEMETRY: '1'}
+  order:
+    image: failureverse-phase10-local:1
+    environment: {LAB_TELEMETRY: '1'}
+  payment:
+    image: failureverse-phase10-local:1
+    environment: {LAB_TELEMETRY: '1'}
+  runner:
+    image: failureverse-phase10-local:1
+    environment: {LAB_TELEMETRY: '1'}
+  jaeger:
+    image: cr.jaegertracing.io/jaegertracing/jaeger:2.23.0
+    environment: {JAEGER_LISTEN_HOST: '0.0.0.0'}
+    networks: [labnet, monitorui]
+    ports: ['127.0.0.1:16686:16686']
+    mem_limit: 512m
+    cpus: 0.75
+    pids_limit: 256
+    security_opt: [no-new-privileges:true]
+  prometheus:
+    image: prom/prometheus:v3.13.7
+    networks: [labnet, monitorui]
+    ports: ['127.0.0.1:9090:9090']
+    volumes:
+      - ./observability/prometheus.yaml:/etc/prometheus/prometheus.yml:ro
+    command: ['--config.file=/etc/prometheus/prometheus.yml', '--storage.tsdb.path=/prometheus', '--storage.tsdb.retention.time=1d', '--storage.tsdb.retention.size=128MB']
+    mem_limit: 384m
+    cpus: 0.5
+    pids_limit: 256
+    security_opt: [no-new-privileges:true]
+  grafana:
+    image: grafana/grafana:12.4.17
+    networks: [monitorui]
+    ports: ['127.0.0.1:3000:3000']
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: 'true'
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: 'true'
+      GF_AUTH_BASIC_ENABLED: 'false'
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+      GF_ANALYTICS_CHECK_FOR_UPDATES: 'false'
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: 'false'
+      GF_SECURITY_ADMIN_PASSWORD: '${FV_GRAFANA_PASSWORD:?set a local random password}'
+      GF_USERS_DEFAULT_THEME: light
+    volumes:
+      - ./observability/grafana:/etc/grafana/provisioning:ro
+      - ./observability/dashboards:/var/lib/grafana/dashboards:ro
+    mem_limit: 512m
+    cpus: 0.5
+    pids_limit: 256
+    security_opt: [no-new-privileges:true]
+networks:
+  monitorui: {}

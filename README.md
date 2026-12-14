@@ -132,7 +132,7 @@ Custom port:
 - [x] Phase 7 - API and Database
 - [x] Phase 8 - Interactive Frontend
 - [x] Phase 9 - Real Microservices Experiment Lab
-- [ ] Phase 10 - Observability and Analysis
+- [x] Phase 10 - Observability and Analysis
 - [ ] Phase 11 - Intelligent Recommendations
 - [ ] Phase 12 - Production Readiness and Portfolio
 
@@ -631,3 +631,31 @@ Local isolated HTTP experiments with Toxiproxy; nominal comparison against the G
 Run `bash scripts/phase9-validate.sh` after stopping the Phase 8 dev servers. See [Phase 9 documentation](docs/phase9-real-microservices-lab.md).
 
 Generated reports: `lab/reports/comparison-latest.html` and `.json`. Local Phase 9 validation passed.
+
+## Observability and Analysis (Phase 10)
+
+Opt-in OTLP traces, W3C context propagation, Prometheus metrics, provisioned Grafana dashboards, and trace-correlated logs for the isolated microservices lab. The evidence report contrasts actual dependency failures, latency, and retries. Local validation is pending.
+
+Stop the Vite/Go development servers, then run `bash scripts/phase10-validate.sh`. Open `lab/reports/phase10/analysis.html`, Grafana at `http://127.0.0.1:3000/d/failureverse-lab`, or Jaeger at `http://127.0.0.1:16686`. Stop the monitoring stack using `bash scripts/phase10-stop.sh`. See [Phase 10 documentation](docs/phase10-observability.md).
+
+### Jaeger 2.23 native v3 trace read (Phase 10 correction)
+
+The analyzer fetches each request trace using `GET /api/v3/traces/{traceId}`.
+Jaeger responds with an OTLP-based JSON `result.resourceSpans` structure.
+The adapter preserves actual typed span attributes, service identities, trace IDs,
+parent links and nanosecond timing for the existing strict trace validator.
+Missing or incorrect `http.response.status_code` values remain validation failures;
+no synthetic tags or fallback HTTP statuses are introduced.
+Regression tests: `python3 -m unittest discover -s lab -p 'test_*.py' -v`.
+Full integration: `bash scripts/phase10-validate.sh`. Browser acceptance
+of Jaeger, Prometheus, and Grafana is required before commit or push.
+
+### Jaeger v3 composite attribute compatibility
+
+The OTLP decoder recursively preserves arrays and key-value lists, including
+`@jaeger@warnings`, in archived trace tags. Missing or conflicting observed
+HTTP statuses remain failures; the deprecated `http.status_code` name is
+accepted only when actually returned by Jaeger. All trace-tree and attempt
+checks remain enabled. Failed responses are saved locally under
+`lab/reports/phase10/trace-debug/` before automatic cleanup for investigation.
+These diagnostics are not committed. Regression: `python3 -m unittest discover -s lab -p 'test_*.py' -v`.

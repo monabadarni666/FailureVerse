@@ -4,6 +4,7 @@ import json
 import math
 import statistics
 import time
+import telemetry
 import urllib.error
 import urllib.request
 from datetime import datetime, timezone
@@ -64,12 +65,22 @@ def sleep_until(t):
     time.sleep(max(0, t - time.monotonic()))
 
 
-def measure(i, origin, protected):
+def measure(i, origin, protected, case="unknown"):
+    if not telemetry.ENABLED:
+        return _measure(i, origin, protected, {})
+    with telemetry.Span("runner", "request", 3, **{"lab.case": case, "lab.request_id": str(i)}) as span:
+        row = _measure(i, origin, protected, span.headers())
+        span.result(row["status"])
+        row["trace_id"] = span.trace_id
+        return row
+
+
+def _measure(i, origin, protected, trace_headers):
     start = time.monotonic()
     status, attempts = 0, None
     try:
         data = http(GATEWAY + '/work', headers={'X-Request-ID': str(i),
-            'X-Lab-Retry': '1' if protected else '0'})
+            'X-Lab-Retry': '1' if protected else '0', **trace_headers})
         status, attempts = 200, data['attempts']
     except urllib.error.HTTPError as e:
         status = e.code
@@ -119,7 +130,7 @@ def run_case(name):
             jobs = []
             for i in range(COUNT):
                 sleep_until(origin+i*INTERVAL_MS/1000)
-                jobs.append(pool.submit(measure, i, origin, protected))
+                jobs.append(pool.submit(measure, i, origin, protected, name))
             rows = [job.result() for job in jobs]
             fault.result()
         elapsed = max(HORIZON_MS/1000, time.monotonic()-origin)
@@ -148,6 +159,8 @@ if __name__ == '__main__':
     wait_ready()
     results = [run_case(name) for name in CASES]
     validate(results)
+    if telemetry.ENABLED and not telemetry.flush():
+        raise RuntimeError("Telemetry queue did not drain")
     print(json.dumps({'schema_version': 1, 'recorded_at': datetime.now(timezone.utc).isoformat(),
         'config': {'count': COUNT, 'interval_ms': INTERVAL_MS, 'fault_start_ms': START_MS,
         'fault_duration_ms': DURATION_MS, 'horizon_ms': HORIZON_MS}, 'cases': results}, indent=2))
