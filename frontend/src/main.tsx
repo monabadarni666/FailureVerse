@@ -24,7 +24,7 @@ const Compare=lazy(()=>import('./Compare').then(m=>({default:m.Compare})));
 const Topology=lazy(()=>import('./Topology').then(m=>({default:m.Topology})));
 const DashboardChart=lazy(()=>import('./DashboardChart'));
 const IntelligenceCenter=lazy(()=>import('./IntelligenceCenter'));
-const LabWorkspace=lazy(()=>import('./LabWorkspace'));
+const LabWorkspace=lazy(()=>import('./LabWorkspacePage'));
 
 const nav=[{name:'Dashboard',icon:LayoutDashboard},{name:'Projects',icon:FolderOpen},{name:'Architecture Builder',icon:Network},{name:'Scenarios',icon:Layers},{name:'Simulations',icon:Play},{name:'Analytics',icon:BarChart3},{name:'Compare',icon:GitCompare},{name:'History & Reports',icon:History},{name:'Intelligence Center',icon:Search},{name:'Experiment Lab',icon:Layers},{name:'Observability Center',icon:BarChart3}] as const;
 type Page=typeof nav[number]['name'];
