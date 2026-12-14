@@ -680,3 +680,7 @@ Experiment Lab and Observability Center integrate the fixed local microservices 
 - `python3 scripts/phase12-1-smoke.py --run` — live fixed lab and API integration (restarts Phase 10 monitoring after preserving reports).
 
 See [Phase 12.1 documentation](docs/phase12-1-application-integration.md) for API, security boundaries, manual acceptance, and limitations. Phase 12 remains open until final design, production preparation, deployment and portfolio are complete.
+
+### Phase 12.2 — Final Aero redesign
+
+Shared light-mode Frutiger Aero / Aqua / Aurora styling across the workspace. See [design and acceptance notes](docs/phase12-2-aero.md). Production readiness remains in progress.
