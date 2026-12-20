@@ -1,0 +1,38 @@
+digraph FailureVerse {
+ graph [bgcolor="#F5FCFE", fontname="DejaVu Sans", fontsize=23, labelloc=t, label="FailureVerse · Real HTTP lab and correlated evidence", fontcolor="#163F56", pad=.3, nodesep=.42, ranksep=.56, dpi=150, compound=true];
+ node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11, color="#A5CBD8", fillcolor="#FFFFFF", fontcolor="#174559", margin=".16,.1", penwidth=1.2];
+ edge [fontname="DejaVu Sans", fontsize=9, color="#5797B0", fontcolor="#326477", arrowsize=.7, penwidth=1.3];
+ runner [label="Experiment runner\n4 cases × 24 HTTP requests",fillcolor="#DDF5FF"];
+ subgraph cluster_http {
+   label="SYNTHETIC CONTAINER LAB"; fontsize=12; color="#A8D4E2"; fontcolor="#216E87"; style="rounded,filled"; fillcolor="#E6F6FD";
+   gateway [label="Gateway"];
+   order [label="Order"];
+   proxy [label="Toxiproxy\nOutage / latency",fillcolor="#FFF1E0",color="#D9B58A"];
+   payment [label="Payment"];
+   {rank=same;gateway;order;proxy;payment}
+   gateway -> order; order -> proxy [label="bounded attempts"]; proxy -> payment;
+ }
+ instrumentation [label="Instrumentation in Gateway, Order and Payment",fillcolor="#DDF5FF"];
+ otel [label="OTLP spans\nShared trace IDs",fillcolor="#E3F7EE"];
+ logs [label="Structured logs\nTrace ID + span ID",fillcolor="#E3F7EE"];
+ metrics [label="Prometheus metrics\nOperation counters + histograms",fillcolor="#E3F7EE"];
+ jaeger [label="Jaeger\nTrace trees"];
+ prom [label="Prometheus\n3 scrape targets"];
+ grafana [label="Grafana\n6 panels"];
+ archive [label="Local analyzer + archive\nreal.json + validated traces + correlated logs\n96 request traces · 577 spans",fillcolor="#D8F4E8"];
+ workspace [label="Experiment / Observability Center\nCompare measured evidence with nominal simulations",fillcolor="#DDF5FF"];
+ runner -> gateway [label="HTTP"];
+ order -> instrumentation [ltail=cluster_http,label="all 3 services"];
+ instrumentation -> otel;
+ instrumentation -> logs;
+ instrumentation -> metrics;
+ otel -> jaeger [label="OTLP"];
+ metrics -> prom [label="scrape"];
+ prom -> grafana [label="queries"];
+ jaeger -> archive [label="validated traces"];
+ logs -> archive [label="correlated records"];
+ runner -> archive [label="request outcomes",constraint=false,style=dotted];
+ archive -> workspace [label="local archive"];
+ {rank=same;otel;logs;metrics}
+ {rank=same;jaeger;prom}
+}

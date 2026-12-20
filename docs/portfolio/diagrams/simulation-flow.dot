@@ -1,0 +1,20 @@
+digraph FailureVerse {
+ graph [bgcolor="#F5FCFE", fontname="DejaVu Sans", fontsize=23, labelloc=t, label="FailureVerse · Seeded simulation and what-if", fontcolor="#163F56", pad=.3, nodesep=.4, ranksep=.58, dpi=150];
+ node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11, color="#A5CBD8", fillcolor="#FFFFFF", fontcolor="#174559", margin=".18,.12", penwidth=1.2];
+ edge [fontname="DejaVu Sans", fontsize=9, color="#5797B0", fontcolor="#326477", arrowsize=.7, penwidth=1.3];
+ setup [label="Project topology + Scenario\nDependency graph · workload · fault windows",fillcolor="#E2F5FF"];
+ input [label="Validated configuration\nSeed · horizon · event budget",fillcolor="#E2F5FF"];
+ engine [label="Discrete-event simulation\nVirtual time · queues · capacity · dependencies",fillcolor="#FFFFFF"];
+ report [label="Metrics + event timeline\nCompleted / failed / incomplete · successful P95",fillcolor="#FFFFFF"];
+ snap [label="Stored baseline\nImmutable run snapshot",shape=cylinder,fillcolor="#E2F6EE"];
+ recommend [label="Evidence-based recommendations\nHeuristic risk / congestion / dependency candidates",fillcolor="#EEF8FF"];
+ copy [label="Copy baseline configuration\nApply exactly one permitted change",fillcolor="#E2F5FF"];
+ variant [label="Run same seed + limits\nFresh variant simulation",fillcolor="#FFFFFF"];
+ compare [label="Compare baseline vs variant\nReturn ephemeral result · persisted: false",fillcolor="#D8F4E8"];
+ setup -> input -> engine -> report -> snap;
+ snap -> recommend;
+ recommend -> copy [label="one hypothesis"];
+ copy -> variant -> compare;
+ snap -> compare [label="unchanged baseline",constraint=false,style=dashed,color="#329A83"];
+ {rank=same;snap;recommend}
+}

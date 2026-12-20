@@ -1,0 +1,37 @@
+digraph FailureVerse {
+  graph [bgcolor="#F5FCFE", fontname="DejaVu Sans", fontsize=23, labelloc=t, label="FailureVerse · Deployment boundaries", fontcolor="#163F56", pad=.3, nodesep=.42, ranksep=.58, dpi=145, compound=true];
+  node [shape=box, style="rounded,filled", fontname="DejaVu Sans", fontsize=11, color="#A5CBD8", fillcolor="#FFFFFF", fontcolor="#174559", margin=".15,.10", penwidth=1.2];
+  edge [fontname="DejaVu Sans", fontsize=9, color="#5797B0", fontcolor="#326477", arrowsize=.7, penwidth=1.3];
+  recruiter [label="Public visitor\nBrowser", fillcolor="#DDF5FF"];
+  local [label="Local operator / reviewer\nBrowser", fillcolor="#DDF5FF"];
+  subgraph cluster_public {
+    label="PUBLIC · GITHUB PAGES"; fontname="DejaVu Sans"; fontsize=12; fontcolor="#216E87"; style="rounded,filled"; color="#A9D5E4"; fillcolor="#E5F7FE";
+    pages [label="Static portfolio\nHTML · CSS · JavaScript", fillcolor="#FFFFFF"];
+    archived [label="Approved screenshots\nArchived aggregate replay", fillcolor="#F6FFFF"];
+    pages -> archived [label="reads bundled assets"];
+  }
+  subgraph cluster_demo {
+    label="LOCAL · ISOLATED DEMO"; fontsize=12; fontcolor="#276C63"; style="rounded,filled"; color="#A4D6CE"; fillcolor="#E5F8F3";
+    demo [label="Go demo gateway\nBasic Auth · port 8180\nServes React UI", fillcolor="#FFFFFF"];
+    api [label="Go platform API\nSimulator + intelligence", fillcolor="#FFFFFF"];
+    db [label="Dedicated PostgreSQL\nSynthetic demo records", shape=cylinder, fillcolor="#F3FEFA"];
+    demo -> api [label="allowed API only"];
+    api -> db [label="immutable run snapshot"];
+  }
+  subgraph cluster_dev {
+    label="LOCAL · DEVELOPMENT + EXPERIMENT LAB"; fontsize=12; fontcolor="#216E87"; style="rounded,filled"; color="#A9D5E4"; fillcolor="#E8F6FB";
+    vite [label="React / Vite · 5173"];
+    platform [label="Go platform · 8081"];
+    mainDB [label="Developer PostgreSQL\nSeparate data", shape=cylinder, fillcolor="#F3FEFA"];
+    bridge [label="Python loopback bridge · 8092\nFixed lab actions"];
+    lab [label="Local synthetic HTTP lab\nToxiproxy + observability", fillcolor="#FFFFFF"];
+    vite -> platform [label="/api"];
+    platform -> mainDB [label="run snapshots"];
+    platform -> bridge [label="opt-in local"];
+    bridge -> lab [label="run / archive / compare"];
+  }
+  recruiter -> pages [label="HTTPS"];
+  local -> demo [label="loopback HTTP"];
+  local -> vite [label="loopback HTTP"];
+  {rank=same; recruiter;local}
+}
