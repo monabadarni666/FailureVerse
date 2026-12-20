@@ -1,0 +1,55 @@
+name: FailureVerse public portfolio
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'portfolio/**'
+      - 'scripts/phase12-7-pages-*.py'
+      - '.github/workflows/failureverse-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: failureverse-pages
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: read
+    steps:
+      - uses: actions/checkout@v6
+      - name: Validate public artifact allowlist
+        run: python3 scripts/phase12-7-pages-validate.py
+      - name: Browser smoke
+        run: |
+          python3 -m venv /tmp/fv-pages-browser
+          /tmp/fv-pages-browser/bin/python -m pip install playwright==1.66.0
+          /tmp/fv-pages-browser/bin/python -m playwright install --with-deps chromium
+          /tmp/fv-pages-browser/bin/python scripts/phase12-7-pages-browser.py
+      - uses: actions/configure-pages@v5
+      - name: Upload only public portfolio
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: portfolio
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy verified portfolio
+        id: deployment
+        uses: actions/deploy-pages@v4

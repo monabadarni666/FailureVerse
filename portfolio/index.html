@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="description" content="FailureVerse by Mona Badarni: a systems resilience simulator, evidence-driven analysis, and distributed observability lab. Explore recorded experiments.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>FailureVerse — Systems resilience engineering</title>
+  <link rel="icon" type="image/png" href="./assets/favicon.png">
+  <link rel="stylesheet" href="./assets/styles.css">
+  <script src="./assets/evidence.js" defer></script>
+  <script src="./assets/site.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="container nav">
+      <a class="brand" href="#top">
+        <span class="brand-orb" aria-hidden="true"><span></span></span>
+        <span>Failure<span class="brand-accent">Verse</span><small>RESILIENCE LAB</small></span>
+      </a>
+      <nav aria-label="Portfolio navigation">
+        <a href="#experience">Experiment replay</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#screens">Workspace</a>
+      </nav>
+      <a class="button button-small button-dark" href="https://github.com/monabadarni666/FailureVerse">GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="aqua-glow" aria-hidden="true"></div>
+      <div class="container hero-layout">
+        <div class="hero-copy">
+          <p class="eyebrow"><span class="signal-dot" aria-hidden="true"></span> Open-source project · Go, React &amp; Python</p>
+          <h1>Break systems safely.<br><span>Understand what survives.</span></h1>
+          <p class="hero-lead">FailureVerse is a resilience engineering platform for modeling distributed systems, injecting failures, and comparing recovery strategies against measurable evidence.</p>
+          <div class="actions">
+            <a class="button button-primary" href="#experience">Explore the evidence <span aria-hidden="true">↓</span></a>
+            <a class="button button-light" href="#run">Run locally</a>
+          </div>
+          <p class="quiet">Built by Mona Badarni · Computer Science &amp; AI</p>
+        </div>
+        <div class="hero-visual">
+          <div class="screen-frame">
+            <div class="screen-bar"><span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>FailureVerse / Dashboard</span><span class="live-tag">Local capture</span></div>
+            <a href="./assets/screenshots/dashboard.png" target="_blank" rel="noopener" aria-label="Open full-size dashboard screenshot"><img src="./assets/screenshots/dashboard.png" alt="FailureVerse dashboard captured from the authenticated local demo" width="1440" height="900" fetchpriority="high"></a>
+          </div>
+          <div class="floating-label"><span class="check-icon" aria-hidden="true">✓</span><div><strong>Verified local demo</strong><small>API and browser smoke tests passed</small></div></div>
+        </div>
+      </div>
+      <div class="container proof-strip" aria-label="Verified project evidence">
+        <div><strong>96</strong><span>Correlated request traces</span></div>
+        <div><strong>577</strong><span>Observed spans</span></div>
+        <div><strong>3</strong><span>Healthy scrape targets</span></div>
+        <div><strong>6</strong><span>Grafana panels</span></div>
+      </div>
+    </section>
+    <section class="section container" id="experience">
+      <div class="section-heading">
+        <div><p class="eyebrow">RECORDED EXPERIMENT REPLAY</p><h2>Compare failure modes</h2><p>Choose a case from the measured December 14, 2026 lab run. This public page replays archived aggregates; it does not execute the backend or display live telemetry.</p></div>
+        <span class="pill"><span class="signal-dot" aria-hidden="true"></span> Archived evidence</span>
+      </div>
+      <div class="experiment glass">
+        <div class="case-list" aria-label="Recorded experiment selection">
+          <button type="button" data-case="baseline" aria-pressed="true"><span class="case-icon case-green" aria-hidden="true">●</span><span>Baseline<small>Normal operation</small></span></button>
+          <button type="button" data-case="outage" aria-pressed="false"><span class="case-icon case-red" aria-hidden="true">!</span><span>Outage<small>Payment unavailable</small></span></button>
+          <button type="button" data-case="latency" aria-pressed="false"><span class="case-icon case-yellow" aria-hidden="true">◷</span><span>Latency<small>Injected delay</small></span></button>
+          <button type="button" data-case="outage_retry" aria-pressed="false"><span class="case-icon case-blue" aria-hidden="true">↻</span><span>Outage + retry<small>Bounded retries</small></span></button>
+        </div>
+        <div class="case-content" aria-live="polite" aria-atomic="true">
+          <div class="case-title"><div><p class="micro">MEASURED REAL HTTP REQUESTS</p><h3 id="case-name">Baseline</h3></div><span class="case-status" id="case-status">Healthy</span></div>
+          <div class="metric-grid">
+            <div class="metric"><span>Successful requests</span><strong id="success-count">24/24</strong><small id="success-rate">100.0% success</small></div>
+            <div class="metric"><span>P95 successful latency</span><strong id="p95">47.562 ms</strong><small>Successes only</small></div>
+            <div class="metric"><span>Observed spans</span><strong id="span-count">144</strong><small>Distributed tracing</small></div>
+          </div>
+          <div class="request-section"><div class="request-heading"><strong>Request outcomes</strong><span id="request-summary">24 succeeded · 0 failed</span></div>
+            <div id="request-grid" class="request-grid" aria-hidden="true"></div>
+            <div class="legend"><span><i class="legend-good"></i>Successful</span><span><i class="legend-bad"></i>Failed</span><span class="legend-note">Count visualization, not event order</span></div>
+          </div>
+          <p class="finding" id="case-finding">The baseline completed all 24 requests successfully.</p>
+        </div>
+      </div>
+      <noscript><p class="notice">Enable JavaScript to switch between the four recorded cases. The summary and screenshots remain available.</p></noscript>
+    </section>
+    <section class="section container" id="intelligence">
+      <div class="intelligence glass">
+        <div><p class="eyebrow">EVIDENCE-BASED RESILIENCE INTELLIGENCE</p><h2>What if a replica survives?</h2><p>In a deterministic seeded payment-outage simulation, evaluating an independent replica improved successful requests from 9 of 12 to 12 of 12. The baseline was unchanged.</p><p class="quiet">Measured simulation example · Seed 42 · Not a general availability guarantee.</p></div>
+        <div class="comparison" aria-label="Recorded replica comparison">
+          <div class="compare-line"><label for="baseline-bar">Baseline</label><strong>9 / 12</strong><progress id="baseline-bar" max="12" value="9">9 of 12</progress></div>
+          <div class="compare-line improved"><label for="replica-bar">Independent replica</label><strong>12 / 12</strong><progress id="replica-bar" max="12" value="12">12 of 12</progress></div>
+          <div class="comparison-delta">+3 successful requests <span>+25 percentage points</span></div>
+        </div>
+      </div>
+    </section>
+    <section class="section container" id="architecture">
+      <div class="section-heading"><div><p class="eyebrow">SYSTEM DESIGN</p><h2>Engineered to connect model and evidence</h2><p>The full local application connects a simulation engine, an experiment lab and a resilience intelligence workflow. The static showcase is intentionally separate.</p></div></div>
+      <div class="architecture-row">
+        <article class="arch-card glass"><span class="arch-symbol symbol-a" aria-hidden="true">◇</span><h3>Model</h3><p>React workspace constructs service topology, workloads, failure scenarios and run comparisons.</p><span class="tech">React · TypeScript · Vite</span></article>
+        <span class="flow-arrow" aria-hidden="true">→</span>
+        <article class="arch-card glass"><span class="arch-symbol symbol-b" aria-hidden="true">⚙</span><h3>Simulate</h3><p>Go simulation and intelligence engines evaluate seeded scenarios and immutable what-if variants.</p><span class="tech">Go · PostgreSQL</span></article>
+        <span class="flow-arrow" aria-hidden="true">→</span>
+        <article class="arch-card glass"><span class="arch-symbol symbol-c" aria-hidden="true">⌁</span><h3>Observe</h3><p>Local Python HTTP services, fault injection, correlated logs, traces and metrics supply empirical evidence.</p><span class="tech">Python · OTLP · Jaeger · Grafana</span></article>
+      </div>
+      <div class="boundary"><span class="boundary-icon" aria-hidden="true">▣</span><div><strong>Clear deployment boundary</strong><p>GitHub Pages serves only approved static assets. Docker runs the real application locally. No database, demo credentials, monitoring admin routes or experiment execution are exposed here.</p></div></div>
+    </section>
+    <section class="section container" id="screens">
+      <div class="section-heading"><div><p class="eyebrow">APPLICATION WORKSPACE</p><h2>See the real platform</h2><p>Actual screenshots from the separate local demo. Open any capture to inspect it at full resolution.</p></div></div>
+      <div class="gallery">
+        <figure class="gallery-card glass"><a href="./assets/screenshots/intelligence-center.png" target="_blank" rel="noopener"><img src="./assets/screenshots/intelligence-center.png" alt="Intelligence Center showing resilience analysis in the local demo" loading="lazy"></a><figcaption><strong>Intelligence Center</strong><span>Evidence-based findings and what-if evaluation</span></figcaption></figure>
+        <figure class="gallery-card glass"><a href="./assets/screenshots/experiment-lab.png" target="_blank" rel="noopener"><img src="./assets/screenshots/experiment-lab.png" alt="Experiment Lab showing archived experiment evidence" loading="lazy"></a><figcaption><strong>Experiment Lab</strong><span>Recorded HTTP experiment comparison</span></figcaption></figure>
+        <figure class="gallery-card glass"><a href="./assets/screenshots/observability-center.png" target="_blank" rel="noopener"><img src="./assets/screenshots/observability-center.png" alt="Observability Center showing local archived telemetry evidence" loading="lazy"></a><figcaption><strong>Observability Center</strong><span>Archived traces, metrics and correlation</span></figcaption></figure>
+        <figure class="gallery-card glass"><a class="phone-shot" href="./assets/screenshots/mobile.png" target="_blank" rel="noopener"><img src="./assets/screenshots/mobile.png" alt="Mobile viewport capture of FailureVerse dashboard" loading="lazy"></a><figcaption><strong>Mobile workspace</strong><span>Responsive rendering verified by browser smoke</span></figcaption></figure>
+      </div>
+    </section>
+    <section class="section container" id="run">
+      <div class="run glass">
+        <div><p class="eyebrow">RUN THE REAL APPLICATION</p><h2>Explore more than a screenshot.</h2><p>Clone the source and run the isolated, password-gated demo on your own machine. Requires Git, Python 3, Docker Engine or Docker Desktop, and Compose v2.</p><p>For a fresh clone, initialize private credentials once, then start the demo. Read the repository setup guide for local experiments and full observability.</p><a class="button button-primary" href="https://github.com/monabadarni666/FailureVerse">View source on GitHub ↗</a></div>
+        <div class="terminal"><div class="terminal-header"><span>Terminal · fresh clone</span><button class="copy-button" id="copy-command" type="button">Copy commands</button></div><pre id="run-command"><code>git clone https://github.com/monabadarni666/FailureVerse.git
+cd FailureVerse
+bash scripts/demo-init.sh
+bash scripts/demo-compose.sh up -d --build --wait
+python3 scripts/demo-check.py</code></pre><p class="terminal-note">Open 127.0.0.1:8180 in your browser. Use the generated local demo credentials; never commit them.</p><span id="copy-status" role="status"></span></div>
+      </div>
+    </section>
+  </main>
+  <footer class="site-footer"><div class="container footer-layout"><div><strong>FailureVerse</strong><p>Created by Mona Badarni · Systems resilience engineering</p></div><div><a href="https://github.com/monabadarni666">GitHub profile ↗</a><a href="https://github.com/monabadarni666/FailureVerse">Source ↗</a><a href="#top">Back to top ↑</a></div></div></footer>
+</body>
+</html>
