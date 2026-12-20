@@ -688,3 +688,15 @@ Shared light-mode Frutiger Aero / Aqua / Aurora styling across the workspace. Se
 ## Hosted demo (Phase 12)
 
 A separate restricted demo stack, validation and deployment guide are available in [docs/phase12-production-demo.md](docs/phase12-production-demo.md). Live fault injection and raw observability data remain local. Public deployment and final acceptance must be verified before marking Phase 12 complete.
+
+## Public Portfolio
+
+[Explore FailureVerse](https://monabadarni666.github.io/FailureVerse/)
+
+The public portfolio presents archived experiment evidence,
+interactive comparisons, system architecture and screenshots.
+
+The full simulation engine, PostgreSQL database and real
+experiment lab run locally using Docker.
+
+No public backend or paid cloud deployment is required.
