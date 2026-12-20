@@ -45,3 +45,7 @@ tmp/
 
 # Local Phase 12.1 reports and job logs
 /lab/reports/phase12-1/
+
+# Separate hosted demo credentials and generated evidence
+/.env.demo
+/lab/reports/demo/

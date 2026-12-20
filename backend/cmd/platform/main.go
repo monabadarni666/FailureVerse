@@ -47,7 +47,14 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	srv := &http.Server{Addr: net.JoinHostPort("127.0.0.1", port), Handler: platform.NewHandler(store), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 60 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16 << 10}
+	host := "127.0.0.1"
+	if os.Getenv("FV_DEMO_MODE") == "1" {
+		if os.Getenv("FV_LOCAL_LAB_ENABLED") == "1" || os.Getenv("PLATFORM_HOST") != "0.0.0.0" {
+			return errors.New("invalid demo network configuration")
+		}
+		host = "0.0.0.0"
+	}
+	srv := &http.Server{Addr: net.JoinHostPort(host, port), Handler: platform.NewHandler(store), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, WriteTimeout: 60 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16 << 10}
 	ln, err := net.Listen("tcp", srv.Addr)
 	if err != nil {
 		return err

@@ -684,3 +684,7 @@ See [Phase 12.1 documentation](docs/phase12-1-application-integration.md) for AP
 ### Phase 12.2 — Final Aero redesign
 
 Shared light-mode Frutiger Aero / Aqua / Aurora styling across the workspace. See [design and acceptance notes](docs/phase12-2-aero.md). Production readiness remains in progress.
+
+## Hosted demo (Phase 12)
+
+A separate restricted demo stack, validation and deployment guide are available in [docs/phase12-production-demo.md](docs/phase12-production-demo.md). Live fault injection and raw observability data remain local. Public deployment and final acceptance must be verified before marking Phase 12 complete.

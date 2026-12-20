@@ -1,3 +1,5 @@
+/// <reference types="vite/client" />
+import HostedLabEvidence from "./HostedLabEvidence";
 import {useEffect,useState} from 'react';
 import {Panel,ErrorMessage} from './ui';
 import {projectLab} from './intelligence';
@@ -7,7 +9,11 @@ import {labRequest,numberText,pct,treeRows} from './labWorkspace';
 import type {Entry,Job,Real,Analysis,Comparison,TraceData,Monitors} from './labWorkspace';
 import './labWorkspace.css';
 
-export default function LabWorkspace({mode,onRun}:{mode:'lab'|'observability';onRun:(id:number)=>void}){
+export default function LabWorkspace(props:{mode:'lab'|'observability';onRun:(id:number)=>void}){
+ if(import.meta.env.VITE_FV_HOSTED_DEMO==='1')return <HostedLabEvidence mode={props.mode}/>;
+ return <LocalLabWorkspace {...props}/>;
+}
+function LocalLabWorkspace({mode,onRun}:{mode:'lab'|'observability';onRun:(id:number)=>void}){
  const [job,setJob]=useState<Job>(),[entries,setEntries]=useState<Entry[]>([]),[selected,setSelected]=useState(''),[real,setReal]=useState<Real>(),[analysis,setAnalysis]=useState<Analysis>(),[comparison,setComparison]=useState<Comparison|null>(null),[monitors,setMonitors]=useState<Monitors>(),[traceID,setTraceID]=useState(''),[trace,setTrace]=useState<TraceData>(),[error,setError]=useState(''),[reportError,setReportError]=useState(''),[traceError,setTraceError]=useState(''),[findings,setFindings]=useState<LabFinding[]>([]),[pending,setPending]=useState(false),[confirmed,setConfirmed]=useState(false),[labBusy,setLabBusy]=useState(false);
  useEffect(()=>{let live=true;let timer:ReturnType<typeof setTimeout>;async function poll(){try{const [j,h]=await Promise.all([labRequest<Job>('status'),labRequest<Entry[]>('history')]);if(live){setJob(j);setEntries(h);setSelected(old=>old||h[0]?.id||'');setError('');}}catch(e){if(live)setError(String(e));}finally{if(live)timer=setTimeout(()=>void poll(),1800);}}void poll();return()=>{live=false;clearTimeout(timer);};},[]);
  useEffect(()=>{if(job?.state==='done'&&job.id&&job.action!=='compare')setSelected(job.id);},[job?.state,job?.id,job?.action]);

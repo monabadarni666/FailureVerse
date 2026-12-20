@@ -1,0 +1,62 @@
+name: FailureVerse validation
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.26.x'
+          cache-dependency-path: backend/go.sum
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Go tests and race detection
+        working-directory: backend
+        run: |
+          go vet ./...
+          go test -count=1 ./...
+          go test -race -count=1 ./...
+      - name: Frontend tests and build
+        working-directory: frontend
+        run: |
+          npm ci
+          npm audit --audit-level=high
+          npm test
+          npm run build
+      - name: Python regression
+        run: python3 -m unittest discover -s lab -p 'test_*.py' -v
+      - name: Build and start isolated production demo
+        run: |
+          bash scripts/demo-init.sh
+          bash scripts/demo-compose.sh up -d --build --wait
+          python3 scripts/demo-check.py
+      - name: Browser smoke
+        run: |
+          python3 -m pip install playwright==1.66.0
+          python3 -m playwright install --with-deps chromium
+          python3 scripts/demo-browser.py
+      - name: Upload measured benchmark and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: demo-test-evidence
+          path: lab/reports/demo/
+          if-no-files-found: ignore
+      - name: Stop CI demo only
+        if: always()
+        run: |
+          if test -f .env.demo; then bash scripts/demo-compose.sh down; fi

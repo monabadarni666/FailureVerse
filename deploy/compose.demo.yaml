@@ -1,0 +1,89 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: fv_demo
+      POSTGRES_USER: fv_demo
+      POSTGRES_PASSWORD: ${FV_DEMO_DB_PASSWORD:?Run demo-init.sh first}
+    volumes:
+      - demo_db:/var/lib/postgresql/data
+    networks: [private]
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U fv_demo -d fv_demo']
+      interval: 3s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 1.0
+  backend:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.backend
+    environment:
+      DATABASE_URL: postgres://fv_demo:${FV_DEMO_DB_PASSWORD:?Run demo-init.sh first}@db:5432/fv_demo?sslmode=disable
+      PLATFORM_PORT: '8081'
+      PLATFORM_HOST: '0.0.0.0'
+      FV_DEMO_MODE: '1'
+      FV_LOCAL_LAB_ENABLED: '0'
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [private]
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, 'http://127.0.0.1:8081/health']
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 128
+  gateway:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile.gateway
+    environment:
+      FV_DEMO_ORIGIN: ${FV_DEMO_ORIGIN:-http://127.0.0.1:8180}
+      FV_DEMO_USER: ${FV_DEMO_USER:?Run demo-init.sh first}
+      FV_DEMO_PASSWORD: ${FV_DEMO_PASSWORD:?Run demo-init.sh first}
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports: ['127.0.0.1:8180:8080']
+    networks: [private, edge]
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: [no-new-privileges:true]
+    cap_drop: [ALL]
+    restart: unless-stopped
+    mem_limit: 192m
+    cpus: 0.5
+    pids_limit: 64
+  caddy:
+    profiles: [public]
+    image: caddy:2-alpine
+    environment:
+      FV_DOMAIN: ${FV_DOMAIN:-localhost}
+    ports: ['80:80', '443:443']
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    networks: [edge]
+    depends_on: [gateway]
+    restart: unless-stopped
+    mem_limit: 256m
+    cpus: 0.5
+networks:
+  private:
+    internal: true
+  edge:
+volumes:
+  demo_db:
+  caddy_data:
+  caddy_config:
